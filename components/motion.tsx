@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useRef } from "react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
@@ -12,6 +12,41 @@ gsap.config({ nullTargetWarn: false });
 
 export { gsap, ScrollTrigger, useGSAP };
 export const MOVING = "screen and (prefers-reduced-motion: no-preference)";
+
+const ITEMS = ".rise > *, .card, .list, .article > :is(pre, blockquote, table), .article > p:has(> img)";
+const TITLES = ".section h2.title, .article > h2";
+const PARTS: { find: string; from: gsap.TweenVars; to: gsap.TweenVars }[] = [
+  {
+    find: ".cover, :scope > img",
+    from: { clipPath: "inset(88% 0% 0% 0% round 14px)" },
+    to: { clipPath: "inset(0% 0% 0% 0% round 14px)", duration: 1.1, ease: "expo.out", clearProps: "clipPath" },
+  },
+  {
+    find: ".zoom",
+    from: { scale: 1.25, transition: "none" },
+    to: { scale: 1, duration: 1.5, ease: "power3.out", clearProps: "transform,transition" },
+  },
+  {
+    find: ".portrait",
+    from: { clipPath: "circle(0% at 50% 50%)" },
+    to: { clipPath: "circle(72% at 50% 50%)", duration: 1.1, ease: "power3.out", clearProps: "clipPath" },
+  },
+  {
+    find: ".roll",
+    from: { yPercent: 110 },
+    to: { yPercent: 0, duration: 1.2, ease: "power4.out", clearProps: "transform" },
+  },
+  {
+    find: ":scope > li",
+    from: { overflow: "clip" },
+    to: { overflow: "clip", duration: 1.6, stagger: 0, clearProps: "overflow" },
+  },
+  {
+    find: ":scope > li > *",
+    from: { y: 72 },
+    to: { y: 0, duration: 0.9, ease: "power3.out", stagger: 0.03, clearProps: "transform" },
+  },
+];
 
 const isBelow = (target: Element) => target.getBoundingClientRect().top > window.innerHeight * 0.92;
 const onArrival = (trigger: Element) => ({ trigger, start: "top 92%", once: true });
@@ -26,6 +61,8 @@ function riseByLine(target: Element, vars: gsap.TweenVars) {
     onSplit: (split) =>
       gsap.from(split.lines, {
         yPercent: 125,
+        rotation: target.matches("h1, h2") ? 3 : 0,
+        transformOrigin: "0% 100%",
         duration: 1.1,
         ease: "power4.out",
         stagger: 0.1,
@@ -36,10 +73,10 @@ function riseByLine(target: Element, vars: gsap.TweenVars) {
 }
 
 function enter(target: HTMLElement, i: number) {
-  const timing = { delay: i * 0.14, ...(isBelow(target) && { scrollTrigger: onArrival(target) }) };
+  const timing = { delay: i * 0.12, ...(isBelow(target) && { scrollTrigger: onArrival(target) }) };
   gsap.set(target, { visibility: "visible" });
-  if (target.matches("h1, p")) return riseByLine(target, timing);
-  if (target.dataset.enter !== "card") {
+  if (target.dataset.enter === "lines") return riseByLine(target, timing);
+  if (target.dataset.enter === "block") {
     gsap.fromTo(
       target,
       { yPercent: 100, clipPath: "inset(0% 0% 100% 0%)" },
@@ -50,7 +87,7 @@ function enter(target: HTMLElement, i: number) {
   gsap.fromTo(
     target,
     { y: 110, clipPath: "inset(100% -80px 0px -80px)" },
-    { y: 0, clipPath: "inset(-10% -80px -110px -80px)", duration: 1.3, ease: "expo.out", clearProps: "transform,clipPath", ...timing },
+    { y: 0, clipPath: "inset(-10% -80px -110px -80px)", duration: 1.3, ease: "expo.out", clearProps: "clipPath", ...timing },
   );
   gsap.fromTo(
     target.querySelectorAll(".zoom"),
@@ -59,33 +96,41 @@ function enter(target: HTMLElement, i: number) {
   );
 }
 
-function arrive(items: HTMLElement[]) {
-  const covers = (list: Element[]) => list.flatMap((item) => [...item.querySelectorAll(".cover")]);
-  const photos = (list: Element[]) => list.flatMap((item) => [...item.querySelectorAll(".zoom")]);
+function tilt(card: HTMLElement) {
+  const glide = { duration: 0.7, ease: "power3.out" };
+  gsap.set(card, { transformPerspective: 1100 });
+  const turnX = gsap.quickTo(card, "rotationX", glide);
+  const turnY = gsap.quickTo(card, "rotationY", glide);
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    const { left, top, width, height } = card.getBoundingClientRect();
+    turnX((0.5 - (event.clientY - top) / height) * 5);
+    turnY(((event.clientX - left) / width - 0.5) * 7);
+  };
+  const onLeave = () => {
+    turnX(0);
+    turnY(0);
+  };
+  card.addEventListener("pointermove", onMove);
+  card.addEventListener("pointerleave", onLeave);
+  return () => {
+    card.removeEventListener("pointermove", onMove);
+    card.removeEventListener("pointerleave", onLeave);
+  };
+}
+
+function arrive(items: Element[]) {
+  const within = (list: Element[], find: string) => list.flatMap((item) => [...item.querySelectorAll(find)]);
   if (!items.length) return;
-  gsap.set(items, { y: 64 });
-  gsap.set(covers(items), { clipPath: "inset(88% 0% 0% 0% round 14px)" });
-  gsap.set(photos(items), { scale: 1.25, transition: "none" });
+  gsap.set(items, { y: 64, animation: "none" });
+  for (const { find, from } of PARTS) gsap.set(within(items, find), from);
   ScrollTrigger.batch(items, {
     start: "top 96%",
     once: true,
     onEnter: (batch) => {
       const shared = { stagger: 0.09, overwrite: true };
       gsap.to(batch, { y: 0, duration: 1, ease: "power3.out", clearProps: "transform", ...shared });
-      gsap.to(covers(batch), {
-        clipPath: "inset(0% 0% 0% 0% round 14px)",
-        duration: 1.1,
-        ease: "expo.out",
-        clearProps: "clipPath",
-        ...shared,
-      });
-      gsap.to(photos(batch), {
-        scale: 1,
-        duration: 1.5,
-        ease: "power3.out",
-        clearProps: "transform,transition",
-        ...shared,
-      });
+      for (const { find, to } of PARTS) gsap.to(within(batch, find), { ...shared, ...to });
     },
   });
 }
@@ -98,15 +143,39 @@ export function Motion({ children }: { children: React.ReactNode }) {
   useGSAP(
     (_, contextSafe) => {
       const find = gsap.utils.selector(box);
-      gsap.matchMedia().add(MOVING, () => {
+      const media = gsap.matchMedia();
+      media.add(MOVING, () => {
         find<HTMLElement>("[data-enter]").forEach(enter);
-        const wave = document.querySelector(".wave");
-        if (wave)
+        for (const photo of find<HTMLElement>(".drift"))
           gsap.fromTo(
-            wave,
-            { scaleY: 0.15, transformOrigin: "50% 100%" },
-            { scaleY: 1, ease: "none", scrollTrigger: { trigger: wave, start: "top bottom", end: "bottom bottom", scrub: 0.8 } },
+            photo,
+            { yPercent: 0 },
+            {
+              yPercent: 5.5,
+              ease: "none",
+              scrollTrigger: { trigger: photo.parentElement, start: "clamp(top bottom)", end: "bottom top", scrub: true },
+            },
           );
+        gsap.fromTo(
+          find(".progress"),
+          { scaleX: 0 },
+          { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } },
+        );
+      });
+      media.add(`${MOVING} and (min-width: 64rem) and (hover: hover)`, () => {
+        const stops = find<HTMLElement>("[data-enter=card]").map((card) => {
+          gsap.fromTo(
+            card,
+            { yPercent: 0 },
+            {
+              yPercent: 12,
+              ease: "none",
+              scrollTrigger: { trigger: card.parentElement, start: "top top", end: "bottom top", scrub: true },
+            },
+          );
+          return tilt(card);
+        });
+        return () => stops.forEach((stop) => stop());
       });
       const refresh = gsap.delayedCall(0.2, () => ScrollTrigger.refresh(true)).pause();
       const watcher = new ResizeObserver(contextSafe!(() => refresh.restart(true)));
@@ -123,13 +192,13 @@ export function Motion({ children }: { children: React.ReactNode }) {
       const find = gsap.utils.selector(box);
       gsap.matchMedia().add(MOVING, () => {
         const sections = find<HTMLElement>(".section").filter(isBelow);
-        const titles = find<HTMLElement>(".section h2.title").filter(isBelow);
-        const items = find<HTMLElement>(".rise > *, .card, .list").filter((item) => changed || isBelow(item));
+        const titles = find<HTMLElement>(TITLES).filter(isBelow);
+        const items = find<HTMLElement>(ITEMS).filter((item) => changed || isBelow(item));
         for (const section of sections)
           gsap.fromTo(
             section,
             { "--turn": -180, "--grow": 0 },
-            { "--turn": 0, "--grow": 1, duration: 1.1, ease: "power3.out", scrollTrigger: onArrival(section) },
+            { "--turn": 0, "--grow": 1, duration: 1.2, ease: "power3.out", scrollTrigger: onArrival(section) },
           );
         for (const title of titles) riseByLine(title, { scrollTrigger: onArrival(title) });
         arrive(items);
@@ -139,4 +208,28 @@ export function Motion({ children }: { children: React.ReactNode }) {
   );
 
   return <div ref={box}>{children}</div>;
+}
+
+export function Wave() {
+  const wave = useRef<HTMLDivElement>(null);
+  const path = usePathname();
+
+  useGSAP(
+    () => {
+      gsap.matchMedia().add(MOVING, () => {
+        gsap.fromTo(
+          wave.current,
+          { scaleY: 0.15, transformOrigin: "50% 100%" },
+          {
+            scaleY: 1,
+            ease: "none",
+            scrollTrigger: { trigger: wave.current, start: "top bottom", end: "bottom bottom", scrub: 0.8 },
+          },
+        );
+      });
+    },
+    { dependencies: [path], revertOnUpdate: true },
+  );
+
+  return <div ref={wave} aria-hidden className="wave" />;
 }

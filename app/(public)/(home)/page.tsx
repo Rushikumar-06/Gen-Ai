@@ -42,11 +42,11 @@ export default async function HomePage() {
       <section className={`hero ${showEvent ? "hero-event" : ""}`}>
         <Ribbon />
         <div>
-          <h1 data-enter className="title max-w-[13ch] text-[clamp(2.75rem,5.4vw,6.25rem)]">{settings.headline}</h1>
-          <p data-enter className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted 2xl:text-xl">
+          <h1 data-enter="lines" className="title max-w-[13ch] text-[clamp(2.75rem,5.4vw,6.25rem)]">{settings.headline}</h1>
+          <p data-enter="lines" className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted 2xl:text-xl">
             {settings.intro}
           </p>
-          <div data-enter className="mt-8 flex flex-wrap gap-3">
+          <div data-enter="block" className="mt-8 flex flex-wrap gap-3">
             {settings.primaryLabel && (
               <Link className="button" href={settings.primaryHref}>
                 {settings.primaryLabel}

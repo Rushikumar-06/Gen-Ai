@@ -10,7 +10,7 @@ const LINKS = [
 export function MemberCard({ member }: { member: Member }) {
   return (
     <li className="flex flex-col items-start gap-0.5">
-      <span className="mb-4">
+      <span className="portrait mb-4">
         <Avatar name={member.name} src={member.photoUrl} size={104} />
       </span>
       <h3 className="heading text-xl">{member.name}</h3>

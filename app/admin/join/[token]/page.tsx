@@ -19,7 +19,7 @@ export default async function JoinPage({ params }: PageProps<"/admin/join/[token
     <Gate>
       {works ? (
         <>
-          <h1 className="title text-5xl">{link.adminId ? "Set a new password" : `Join ${settings.name}`}</h1>
+          <h1 data-enter="lines" className="title text-5xl">{link.adminId ? "Set a new password" : `Join ${settings.name}`}</h1>
           <p className="mt-3 text-lg text-muted">
             {link.name}, you’ll sign in as <span className="font-semibold break-all text-ink">{link.email}</span>.
           </p>
@@ -27,7 +27,7 @@ export default async function JoinPage({ params }: PageProps<"/admin/join/[token
         </>
       ) : (
         <>
-          <h1 className="title text-5xl">This link doesn’t work any more</h1>
+          <h1 data-enter="lines" className="title text-5xl">This link doesn’t work any more</h1>
           <p className="mt-3 text-lg text-muted">It expired or was already used. Ask an owner for a new one.</p>
           <p className="mt-6">
             <Link className="button" href="/admin/login">

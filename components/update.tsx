@@ -43,7 +43,7 @@ export function UpdateList({
                 rel="noopener noreferrer"
                 className="after:absolute after:inset-0"
               >
-                <span className="draw">{update.title}</span>
+                <span className="sweep">{update.title}</span>
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </Heading>

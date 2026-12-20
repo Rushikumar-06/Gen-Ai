@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, ViewTransition } from "react";
 import { deleteCategory, orderCategories, saveCategory } from "@/app/admin/actions";
 import { colorOf, COLORS, type CategoryKind } from "@/lib/content";
 import { useAction } from "./action-button";
@@ -31,38 +31,39 @@ export function CategoryEditor({
       <div className="list">
         <ul className="divide-y">
           {categories.map((category, i) => (
-            <li
-              key={category.id}
-              className="flex flex-wrap items-end justify-between gap-4 px-5 py-4 sm:px-6"
-            >
-              <CategoryFields
-                key={`${category.name}-${category.color}`}
-                category={category}
-                busy={pending}
-                submit="Save"
-                onSave={(values) => run(() => saveCategory({ id: category.id, kind, values }), "Category saved")}
-              />
-              <div className="flex items-center gap-4">
-                <MoveButtons
-                  label={category.name}
-                  index={i}
-                  count={categories.length}
-                  disabled={pending}
-                  onMove={(to) => move(i, to)}
+            <ViewTransition key={category.id} update="row" default="none">
+              <li
+                className="flex flex-wrap items-end justify-between gap-4 px-5 py-4 sm:px-6"
+              >
+                <CategoryFields
+                  key={`${category.name}-${category.color}`}
+                  category={category}
+                  busy={pending}
+                  submit="Save"
+                  onSave={(values) => run(() => saveCategory({ id: category.id, kind, values }), "Category saved")}
                 />
-                <button
-                  type="button"
-                  disabled={pending}
-                  className="text-button text-danger"
-                  onClick={() => {
-                    if (confirm(`Delete “${category.name}”?`))
-                      run(() => deleteCategory(category.id), "Category deleted");
-                  }}
-                >
-                  Delete<span className="sr-only"> {category.name}</span>
-                </button>
-              </div>
-            </li>
+                <div className="flex items-center gap-4">
+                  <MoveButtons
+                    label={category.name}
+                    index={i}
+                    count={categories.length}
+                    disabled={pending}
+                    onMove={(to) => move(i, to)}
+                  />
+                  <button
+                    type="button"
+                    disabled={pending}
+                    className="text-button text-danger"
+                    onClick={() => {
+                      if (confirm(`Delete “${category.name}”?`))
+                        run(() => deleteCategory(category.id), "Category deleted");
+                    }}
+                  >
+                    Delete<span className="sr-only"> {category.name}</span>
+                  </button>
+                </div>
+              </li>
+            </ViewTransition>
           ))}
         </ul>
         <div className="rounded-b-[0.8rem] border-t bg-sunken/50 px-5 py-5 sm:px-6">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Empty, one, Page, PageIntro } from "@/components/ui";
+import { Empty, FORWARD, one, Page, PageIntro } from "@/components/ui";
 import { searchSite } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
@@ -47,8 +47,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               {items.map((item) => (
                 <li key={item.href + item.title} className="group">
                   <h3 className="heading text-lg">
-                    <Link href={item.href} className="after:absolute after:inset-0">
-                      <span className="draw">{item.title}</span>
+                    <Link href={item.href} transitionTypes={FORWARD} className="after:absolute after:inset-0">
+                      <span className="sweep">{item.title}</span>
                     </Link>
                   </h3>
                   <p className="text-muted">{item.detail}</p>

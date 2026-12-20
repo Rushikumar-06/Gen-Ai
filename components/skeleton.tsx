@@ -1,12 +1,16 @@
+import { ViewTransition } from "react";
+
 const Bone = ({ className }: { className: string }) => <span aria-hidden className={`skeleton ${className}`} />;
 const times = (count: number) => Array.from({ length: count }, (_, i) => i);
 
 export function Loading({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status">
-      <span className="sr-only">Loading</span>
-      {children}
-    </div>
+    <ViewTransition enter="page" exit="page" default="none">
+      <div role="status">
+        <span className="sr-only">Loading</span>
+        {children}
+      </div>
+    </ViewTransition>
   );
 }
 

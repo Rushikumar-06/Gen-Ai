@@ -11,6 +11,7 @@ import { HOME_SECTIONS, SETTINGS_FIELDS, SETTINGS_TABS, type SettingsTab, type S
 import { settingsSchema } from "@/lib/validators";
 import { FormField, type Values } from "./form-field";
 import { Icon } from "./icon";
+import { Mark } from "./mark";
 import { MoveButtons } from "./move-buttons";
 import { useUnsaved } from "./use-unsaved";
 
@@ -139,7 +140,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
       <div
         role="tablist"
         aria-label="Settings"
-        className="-mx-5 flex gap-1 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:-mx-1 md:px-1"
+        className="tabs"
         onKeyDown={(event) => {
           const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
           if (!step) return;
@@ -148,6 +149,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
           document.getElementById(`tab-${next}`)?.focus();
         }}
       >
+        <Mark on={tab} />
         {TABS.map((id) => (
           <button
             key={id}
@@ -158,7 +160,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
             aria-controls={`panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-4 font-semibold transition-colors ${tab === id ? "bg-accent-soft text-accent" : "text-muted hover:bg-sunken hover:text-ink"}`}
+            className="tab-link"
           >
             {SETTINGS_TABS[id]}
           </button>

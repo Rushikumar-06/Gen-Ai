@@ -13,11 +13,11 @@ export default async function ContactPage() {
     <Page>
       <PageIntro title={text.title}>{text.description}</PageIntro>
       <div className={aside ? "columns" : "max-w-4xl"}>
-        <div className="panel sm:p-8">
+        <div className="lift panel sm:p-8">
           <ContactForm />
         </div>
         {aside && (
-          <aside className="grid gap-8">
+          <aside className="lift grid gap-8">
             {settings.email && (
               <div>
                 <h2 className="heading mb-1 text-lg">Email</h2>

@@ -45,9 +45,9 @@ export default async function DashboardPage() {
   return (
     <>
       <AdminTitle title={`Hello, ${admin.name.split(" ")[0]}`} note="What would you like to do?" mesh />
-      <ul className="ease-in grid gap-5 sm:grid-cols-3">
-        {ACTIONS.map(({ href, label, note, icon }, i) => (
-          <li key={href} style={{ "--i": i } as React.CSSProperties}>
+      <ul className="grid gap-5 sm:grid-cols-3">
+        {ACTIONS.map(({ href, label, note, icon }) => (
+          <li key={href}>
             <Link
               href={href}
               className="panel group flex h-full items-center gap-5 sm:flex-col sm:items-start sm:gap-8"

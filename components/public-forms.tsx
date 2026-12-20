@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { cancelMyPlace, registerForEvent, sendMessage, type FormState } from "@/app/(public)/actions";
+import { Icon } from "./icon";
 
 function useFocusError(state: FormState) {
   const form = useRef<HTMLFormElement>(null);
@@ -129,7 +130,8 @@ export function ContactForm() {
   const form = useFocusError(state);
   if (state.sent)
     return (
-      <div role="status" className="panel">
+      <div role="status" className="lift">
+        <Icon name="check" className="draw mb-3 size-12 text-good" />
         <h2 className="heading text-2xl">Message sent</h2>
         <p className="mt-2 text-muted">It’s in the club’s inbox. Someone will reply to the email you gave.</p>
       </div>

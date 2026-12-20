@@ -40,7 +40,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   );
 
   return (
-    <Page>
+    <Page key={author}>
       {author ? (
         <header className="head">
           <span aria-hidden className="mesh" />
@@ -49,7 +49,9 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
             <div className="flex min-w-0 items-center gap-5">
               <Avatar name={author} size={76} />
               <div className="min-w-0">
-                <h1 className="title text-[clamp(2rem,4vw,3.25rem)] break-words">{author}</h1>
+                <h1 data-enter="lines" className="title text-[clamp(2rem,4vw,3.25rem)] break-words">
+                  {author}
+                </h1>
                 <p className="mt-1.5 text-muted">
                   {total} {total === 1 ? "article" : "articles"}
                 </p>

@@ -15,7 +15,7 @@ import {
 } from "@/lib/rules";
 import { Cover } from "./cover";
 import { Icon, type IconName } from "./icon";
-import { Path, Tag } from "./ui";
+import { FORWARD, Path, Tag } from "./ui";
 
 export function RegistrationBadge({ event, now }: { event: Event; now: Date }) {
   if (event.regMode === "NONE") return null;
@@ -39,7 +39,9 @@ export function DateTile({ date, small = false }: { date: Date; small?: boolean 
   return (
     <time dateTime={date.toISOString()} className="flex shrink-0 flex-col items-start leading-none">
       <span className="text-[0.9375rem] font-semibold text-accent">{formatMonth(date)}</span>
-      <span className={`title mt-1 ${small ? "text-4xl" : "text-[clamp(2.75rem,4.5vw,4rem)]"}`}>{formatDay(date)}</span>
+      <span className={`title mt-1 overflow-clip ${small ? "text-4xl" : "text-[clamp(2.75rem,4.5vw,4rem)]"}`}>
+        <span className="roll block">{formatDay(date)}</span>
+      </span>
     </time>
   );
 }
@@ -63,8 +65,8 @@ export function EventList({ events, now }: { events: WithPhoto<WithCategory<Even
                 <RegistrationBadge event={event} now={now} />
               </div>
               <h2 className="title text-[clamp(1.5rem,2.4vw,2.125rem)] break-words">
-                <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0">
-                  <span className="draw">{event.title}</span>
+                <Link href={`/events/${event.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
+                  <span className="sweep">{event.title}</span>
                 </Link>
               </h2>
               <p className="line-clamp-2 max-w-2xl text-muted">{event.description}</p>
@@ -109,7 +111,7 @@ export function EventFacts({ event, now }: { event: Event; now: Date }) {
   const sameDay = event.endAt && formatWeekday(event.startAt) === formatWeekday(event.endAt);
   const soon = when(event, now);
   return (
-    <ul className="grid gap-4">
+    <ul className="draw-list grid gap-4">
       <Fact icon="calendar">
         <p className="font-semibold">
           <time dateTime={event.startAt.toISOString()}>{formatWeekday(event.startAt)}</time>
@@ -162,7 +164,7 @@ export function EventView({
           <Tag category={event.category} />
           <RegistrationBadge event={event} now={now} />
         </Path>
-        <h1 className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{event.title}</h1>
+        <h1 data-enter="lines" className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{event.title}</h1>
       </header>
       <div className="columns lg:grid-rows-[auto_1fr]">
           <Cover
@@ -170,10 +172,11 @@ export function EventView({
             alt={event.posterUrl ? `Poster for ${event.title}` : ""}
             morph={event.id}
             eager
+            drift={!event.posterUrl}
             sizes="(min-width: 1024px) 60vw, 92vw"
             className="md:aspect-2/1"
           />
-          {aside && <div className="lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">{aside}</div>}
+          {aside && <div className="lift lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">{aside}</div>}
           <div className="grid min-w-0 gap-10">
           <div className="grid max-w-[46rem] gap-9 text-lg leading-relaxed">
             <p className="break-words whitespace-pre-line">{event.description}</p>

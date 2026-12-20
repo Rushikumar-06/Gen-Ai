@@ -46,7 +46,7 @@ export function Icon({ name, className = "size-5" }: { name: IconName; className
       strokeLinejoin="round"
       className={`shrink-0 ${className}`}
     >
-      <path d={PATHS[name]} />
+      <path d={PATHS[name]} pathLength={1} />
     </svg>
   );
 }

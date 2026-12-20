@@ -5,7 +5,7 @@ import { formatDate, readingMinutes } from "@/lib/rules";
 import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { Markdown } from "./markdown";
-import { href, Path, Tag } from "./ui";
+import { FORWARD, href, Path, Tag } from "./ui";
 
 export const authorHref = (author: string) => href("/blog", { author });
 
@@ -33,8 +33,8 @@ export function Byline({
 }
 
 const CoveringLink = ({ article }: { article: ArticleCard }) => (
-  <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
-    <span className="draw">{article.title}</span>
+  <Link href={`/blog/${article.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
+    <span className="sweep">{article.title}</span>
   </Link>
 );
 
@@ -142,9 +142,11 @@ export function ArticleView({
             <Tag category={article.category} />
           </Link>
         </Path>
-        <h1 className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{article.title}</h1>
-        <p className="mt-5 max-w-3xl text-xl text-muted">{article.description}</p>
-        <div className="mt-7">
+        <h1 data-enter="lines" className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{article.title}</h1>
+        <p data-enter="lines" className="mt-5 max-w-3xl text-xl text-muted">
+          {article.description}
+        </p>
+        <div data-enter="block" className="mt-7">
           <Byline article={article}>
             <span className="text-muted">{readingMinutes(article.body)} min read</span>
           </Byline>
@@ -156,6 +158,7 @@ export function ArticleView({
             src={article.photo}
             morph={article.id}
             eager
+            drift
             sizes="(min-width: 1024px) 60vw, 92vw"
             className="md:aspect-2/1"
           />

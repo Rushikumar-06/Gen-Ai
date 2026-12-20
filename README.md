@@ -10,6 +10,8 @@ Every word on the site comes from the admin: page text, menu, home sections, cat
 
 Posts without a picture show a stock photo until someone uploads one. [docs/photos.md](docs/photos.md) lists them and their sources. The colors, type and background lines are in `app/globals.css`; the moving ribbon is in `lib/ribbon.ts`, with still copies in `public/ribbon.webp` and `public/ribbon-strip.webp`.
 
+The entrance and scroll animations use GSAP and live in `components/motion.tsx`. Add `data-enter="lines"` to a heading or paragraph to reveal it line by line, and `className="rise"` to a grid to bring its items in on scroll. Page changes use React's `ViewTransition`, styled in `app/globals.css`. Everything stays still for visitors who ask their device for reduced motion.
+
 ## Run it locally
 
 You need Node 24 and a Postgres database: a Neon development branch, or Docker:
