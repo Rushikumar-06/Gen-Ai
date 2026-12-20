@@ -146,7 +146,36 @@ const events = [
   },
 ];
 
+const projects = [
+  {
+    title: "Sample: Mess Menu Bot",
+    slug: "sample-mess-menu-bot",
+    description: "Ask what's for dinner and get the answer from a photo of the noticeboard.",
+    builders: "Sample Builder, Another Builder",
+    repoUrl: "https://example.com/mess-menu-bot",
+    ...published(8),
+  },
+  {
+    title: "Sample: Lecture Clipper",
+    slug: "sample-lecture-clipper",
+    description: "Turns a two-hour recording into searchable five-minute clips.",
+    builders: "Sample Builder",
+    demoUrl: "https://example.com/lecture-clipper",
+    ...published(25),
+  },
+];
+
+const members = ["President", "Events lead", "Technical lead", "Design lead"].map((role, position) => ({
+  id: `sample-member-${position}`,
+  name: `Sample Member ${position + 1}`,
+  role,
+  position,
+  ...published(30),
+}));
+
 await prisma.$transaction([
+  ...projects.map((data) => prisma.project.upsert({ where: { slug: data.slug }, update: data, create: data })),
+  ...members.map((data) => prisma.member.upsert({ where: { id: data.id }, update: data, create: data })),
   ...articles.map((data) => prisma.article.upsert({ where: { slug: data.slug }, update: data, create: data })),
   ...events.map((data) => prisma.event.upsert({ where: { slug: data.slug }, update: data, create: data })),
   prisma.update.deleteMany({ where: { title: { startsWith: "Sample: " } } }),
