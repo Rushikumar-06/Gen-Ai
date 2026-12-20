@@ -26,7 +26,7 @@ export function NextEvent({ event, now }: { event: WithPhoto<WithCategory<Event>
         </p>
         <h2 className="heading mt-1.5 text-[1.4375rem] break-words">
           <Link href={`/events/${event.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
-            <span className="sweep">{event.title}</span>
+            <span className="hop">{event.title}</span>
           </Link>
         </h2>
         <ul className="mt-3.5 grid gap-2 text-[0.9375rem] text-muted">

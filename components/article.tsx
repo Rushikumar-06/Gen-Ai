@@ -34,7 +34,7 @@ export function Byline({
 
 const CoveringLink = ({ article }: { article: ArticleCard }) => (
   <Link href={`/blog/${article.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
-    <span className="sweep">{article.title}</span>
+    <span className="hop">{article.title}</span>
   </Link>
 );
 

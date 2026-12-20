@@ -54,7 +54,7 @@ export function ProjectCards({
             <div className="flex flex-1 flex-col gap-1.5 pt-5">
               <Heading className="heading text-[1.375rem] break-words">
                 <Link href={`/projects/${project.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
-                  <span className="sweep">{project.title}</span>
+                  <span className="hop">{project.title}</span>
                 </Link>
               </Heading>
               <p className="line-clamp-2 text-muted">{project.description}</p>

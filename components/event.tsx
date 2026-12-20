@@ -66,7 +66,7 @@ export function EventList({ events, now }: { events: WithPhoto<WithCategory<Even
               </div>
               <h2 className="title text-[clamp(1.5rem,2.4vw,2.125rem)] break-words">
                 <Link href={`/events/${event.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
-                  <span className="sweep">{event.title}</span>
+                  <span className="hop">{event.title}</span>
                 </Link>
               </h2>
               <p className="line-clamp-2 max-w-2xl text-muted">{event.description}</p>

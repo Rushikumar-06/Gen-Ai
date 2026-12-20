@@ -47,8 +47,6 @@
   --good: light-dark(#0b6c4b, #6fdcb0);
   --good-soft: light-dark(#e1f5ec, #123a33);
   --danger: light-dark(#b3192f, #ff8f9c);
-  --sweep-from: light-dark(#533afd, #a99eff);
-  --sweep-to: light-dark(#b3259f, #f09af0);
   --shadow: 0 0.375rem 1.125rem -0.5rem light-dark(rgb(30 25 90 / 0.18), rgb(0 0 0 / 0.5)),
     0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3));
   --float: 0 2rem 4rem -1.25rem light-dark(rgb(30 25 90 / 0.24), rgb(0 0 0 / 0.7)),
@@ -173,17 +171,6 @@
   }
   .link {
     @apply font-semibold text-accent underline decoration-1 underline-offset-4 hover:decoration-2;
-  }
-  .sweep {
-    background: linear-gradient(90deg, var(--sweep-from), var(--sweep-to) 48%, var(--ink) 52%) 100% 0 / 210% 100% no-repeat;
-    background-clip: text;
-    color: transparent;
-    transition: background-position 0.7s var(--ease);
-  }
-  .sweep:hover,
-  .group:hover .sweep,
-  a:focus-visible > .sweep {
-    background-position: 0 0;
   }
   .input {
     @apply block min-h-11 w-full rounded-lg border border-control bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted aria-invalid:border-danger;
@@ -926,6 +913,14 @@ main.content :is(.head > *, .panel, .list > li, .list > ul > li):not(form *) {
   margin-bottom: -0.2em;
   padding-bottom: 0.2em;
 }
+.word-mask {
+  margin: 0 -0.05em -0.2em;
+  padding: 0 0.05em 0.2em;
+  clip-path: inset(0.1em 0);
+}
+.word {
+  text-shadow: 0 1.6lh;
+}
 @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   [data-enter] {
     visibility: hidden;
@@ -1188,7 +1183,6 @@ dialog[open]::backdrop {
 }
 
 @media print {
-  .sweep,
   .ribbon-text {
     background: none;
     color: inherit;

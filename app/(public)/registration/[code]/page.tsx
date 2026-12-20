@@ -47,7 +47,7 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
         <section className="lift panel sm:p-8">
           <h2 className="heading mb-5 text-2xl">
             {live ? (
-              <Link href={`/events/${event.slug}`} className="sweep">
+              <Link href={`/events/${event.slug}`} className="hop">
                 {event.title}
               </Link>
             ) : (

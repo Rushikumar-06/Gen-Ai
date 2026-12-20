@@ -15,6 +15,7 @@ export const MOVING = "screen and (prefers-reduced-motion: no-preference)";
 
 const ITEMS = ".rise > *, .card, .list, .article > :is(pre, blockquote, table), .article > p:has(> img)";
 const TITLES = ".section h2.title, .article > h2";
+const BREAKS = /(?<=\s|[–—-](?=\p{L}))/u;
 const PARTS: { find: string; from: gsap.TweenVars; to: gsap.TweenVars }[] = [
   {
     find: ".cover, :scope > img",
@@ -56,6 +57,7 @@ function riseByLine(target: Element, vars: gsap.TweenVars) {
     type: "lines",
     mask: "lines",
     linesClass: "line",
+    wordDelimiter: BREAKS,
     autoSplit: true,
     aria: "none",
     onSplit: (split) =>
@@ -119,6 +121,27 @@ function tilt(card: HTMLElement) {
   };
 }
 
+function hop(event: PointerEvent) {
+  const target = event.target as Element;
+  const area = target.closest(".group") ?? target.closest("a");
+  const title = area?.querySelector(".hop") ?? target.closest(".hop");
+  if (!title || area?.contains(event.relatedTarget as Node) || title.querySelector(".word, .line")) return;
+  const split = SplitText.create(title, {
+    type: "words",
+    mask: "words",
+    wordsClass: "word",
+    wordDelimiter: BREAKS,
+    aria: "none",
+  });
+  gsap.to(split.words, {
+    yPercent: -160,
+    duration: 0.7,
+    ease: "power3.out",
+    stagger: 0.025,
+    onComplete: () => split.revert(),
+  });
+}
+
 function arrive(items: Element[]) {
   const within = (list: Element[], find: string) => list.flatMap((item) => [...item.querySelectorAll(find)]);
   if (!items.length) return;
@@ -176,6 +199,12 @@ export function Motion({ children }: { children: React.ReactNode }) {
           return tilt(card);
         });
         return () => stops.forEach((stop) => stop());
+      });
+      media.add(`${MOVING} and (hover: hover)`, () => {
+        const onOver = contextSafe!(hop);
+        const area = box.current;
+        area?.addEventListener("pointerover", onOver);
+        return () => area?.removeEventListener("pointerover", onOver);
       });
       const refresh = gsap.delayedCall(0.2, () => ScrollTrigger.refresh(true)).pause();
       const watcher = new ResizeObserver(contextSafe!(() => refresh.restart(true)));

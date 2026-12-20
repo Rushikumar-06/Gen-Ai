@@ -48,7 +48,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 <li key={item.href + item.title} className="group">
                   <h3 className="heading text-lg">
                     <Link href={item.href} transitionTypes={FORWARD} className="after:absolute after:inset-0">
-                      <span className="sweep">{item.title}</span>
+                      <span className="hop">{item.title}</span>
                     </Link>
                   </h3>
                   <p className="text-muted">{item.detail}</p>
