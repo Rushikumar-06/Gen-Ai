@@ -96,6 +96,11 @@ export function SearchDialog() {
           value={query}
           maxLength={100}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            dialog.current?.close();
+          }}
           placeholder="Search articles, events and projects"
           className="min-h-11 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />

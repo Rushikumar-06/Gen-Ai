@@ -48,7 +48,7 @@ export async function registerForEvent(eventId: string, _: FormState, form: Form
       const errors = {
         closed: "Registration has closed.",
         full: "The last seat was just taken.",
-        duplicate: "This email is already registered. Open your private link to check or cancel your place.",
+        duplicate: "This email is already registered. Use your private link to check your place, or contact us if you lost it.",
       };
       return { error: errors[result.reason], values };
     }

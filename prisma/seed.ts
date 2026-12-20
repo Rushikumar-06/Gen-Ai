@@ -26,7 +26,7 @@ const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
 await prisma.admin.upsert({
   where: { email },
-  update: { name, passwordHash },
+  update: { name, passwordHash, sessionVersion: { increment: 1 } },
   create: { email, name, passwordHash, role: "OWNER" },
 });
 await prisma.$disconnect();
