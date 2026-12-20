@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DeleteButton } from "@/components/delete-button";
-import { Empty } from "@/components/ui";
-import { listContent, parseKind } from "@/lib/admin";
+import { deleteContent } from "@/app/admin/actions";
+import { ActionButton } from "@/components/action-button";
+import { AdminTitle, SearchBox, StatusBadge } from "@/components/admin-ui";
+import { Icon } from "@/components/icon";
+import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
+import { ADMIN_PAGE_SIZE, listContent, parseKind } from "@/lib/admin";
 import { KIND_LABELS } from "@/lib/content";
 import { formatDate } from "@/lib/rules";
 
@@ -10,54 +13,88 @@ export async function generateMetadata({ params }: PageProps<"/admin/[kind]">): 
   return { title: KIND_LABELS[parseKind((await params).kind)].many };
 }
 
-export default async function ContentListPage({ params }: PageProps<"/admin/[kind]">) {
+const STATUSES = { draft: "DRAFT", published: "PUBLISHED" } as const;
+
+export default async function ContentListPage({ params, searchParams }: PageProps<"/admin/[kind]">) {
   const kind = parseKind((await params).kind);
-  const items = await listContent(kind);
-  const { one, many } = KIND_LABELS[kind];
+  const search = await searchParams;
+  const query = one(search.q).trim().slice(0, 100);
+  const status = (["draft", "published"] as const).find((value) => value === one(search.status));
+  const page = pageNumber(search.page);
+  const { items, total } = await listContent(kind, { query, status: status && STATUSES[status], page });
+  const { one: single, many } = KIND_LABELS[kind];
+  const path = `/admin/${kind}`;
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-extrabold tracking-tight">{many}</h1>
-        <Link href={`/admin/${kind}/new`} className="button">
-          New {one}
+      <AdminTitle title={many}>
+        <Link href={`${path}/new`} className="button">
+          <Icon name="plus" />
+          New {single}
         </Link>
+      </AdminTitle>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <Tabs
+          label="Status"
+          items={[
+            { href: href(path, { q: query }), label: "All", active: !status },
+            { href: href(path, { q: query, status: "published" }), label: "Published", active: status === "published" },
+            { href: href(path, { q: query, status: "draft" }), label: "Drafts", active: status === "draft" },
+          ]}
+        />
+        <SearchBox action={path} query={query} label={`Search ${many.toLowerCase()}`} hidden={{ status }} />
       </div>
-      {items.length === 0 && <Empty>No {many.toLowerCase()} yet. Create the first one.</Empty>}
+      {items.length === 0 && (
+        <Empty>
+          {query || status || page > 1 ? (
+            <>
+              Nothing matches.{" "}
+              <Link href={path} className="link">
+                Show all
+              </Link>
+            </>
+          ) : (
+            `Nothing here yet. Create the first ${single}.`
+          )}
+        </Empty>
+      )}
       <ul>
         {items.map((item) => (
-          <li
-            key={item.id}
-            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line py-4"
-          >
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t py-3.5">
             <div className="min-w-0">
-              <h2 className="text-lg font-bold break-words">
-                <Link href={`/admin/${kind}/${item.id}`} className="underline underline-offset-4 hover:bg-yellow">
+              <h2 className="heading text-lg break-words">
+                <Link href={`${path}/${item.id}`} className="underline-offset-4 hover:underline">
                   {item.title}
                 </Link>
               </h2>
-              <p className="text-muted">
-                <span
-                  className={`mr-2 px-1.5 text-ink ${item.status === "PUBLISHED" ? "bg-mint" : "bg-yellow"}`}
-                >
-                  {item.status === "PUBLISHED" ? "Published" : "Draft"}
-                </span>
-                Edited {formatDate(item.updatedAt)}
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                <StatusBadge status={item.status} />
+                {item.startAt && <span>On {formatDate(item.startAt)}</span>}
+                <span>Edited {formatDate(item.updatedAt)}</span>
               </p>
             </div>
-            <div className="flex items-center gap-5">
-              <a
-                href={`/admin/preview/${kind}/${item.id}`}
-                target="_blank"
-                className="flex min-h-11 items-center font-semibold underline underline-offset-4"
-              >
-                Preview<span className="sr-only"> {item.title}</span>
+            <div className="flex flex-wrap items-center gap-x-5">
+              {item._count && (
+                <Link href={`${path}/${item.id}/attendees`} className="text-button">
+                  Attendees ({item._count.registrations})<span className="sr-only"> for {item.title}</span>
+                </Link>
+              )}
+              <a href={`/admin/preview/${kind}/${item.id}`} target="_blank" className="text-button">
+                Preview<span className="sr-only"> {item.title} (opens in a new tab)</span>
               </a>
-              <DeleteButton kind={kind} id={item.id} title={item.title} />
+              <ActionButton
+                action={deleteContent.bind(null, kind, item.id)}
+                question={`Delete “${item.title}”?${item._count?.registrations ? ` This also deletes its ${item._count.registrations} registrations.` : ""} This can’t be undone.`}
+                done={`Deleted the ${single}`}
+                className="text-button text-danger"
+              >
+                Delete<span className="sr-only"> {item.title}</span>
+              </ActionButton>
             </div>
           </li>
         ))}
       </ul>
+      <Pagination path={path} params={{ q: query, status }} page={page} total={total} size={ADMIN_PAGE_SIZE} />
     </>
   );
 }

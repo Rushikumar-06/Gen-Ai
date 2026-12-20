@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminTitle } from "@/components/admin-ui";
 import { CategoryEditor } from "@/components/category-editor";
 import { requireOwner } from "@/lib/admin";
 import { CATEGORY_KINDS, type CategoryKind } from "@/lib/content";
@@ -12,9 +13,8 @@ export default async function CategoriesPage() {
   const lists = await Promise.all(kinds.map(listCategories));
   return (
     <>
-      <h1 className="text-4xl font-extrabold tracking-tight">Categories</h1>
-      <p className="mt-3 text-muted">Changes show on the site straight away.</p>
-      <div className="mt-10 grid gap-14">
+      <AdminTitle title="Categories" note="Changes show on the site straight away." />
+      <div className="grid gap-14">
         {kinds.map((kind, i) => (
           <CategoryEditor key={kind} kind={kind} title={CATEGORY_KINDS[kind]} categories={lists[i]} />
         ))}

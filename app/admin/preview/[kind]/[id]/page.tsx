@@ -17,8 +17,8 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
 
   return (
     <>
-      <div className="bg-yellow">
-        <p className="shell flex flex-wrap justify-between gap-x-6 gap-y-1 py-3 font-semibold">
+      <div className="bg-hot-soft text-hot">
+        <p className="mx-auto flex max-w-[88rem] flex-wrap justify-between gap-x-6 gap-y-1 px-5 py-3 font-semibold md:px-8">
           {content.item.status === "DRAFT"
             ? "Preview of a draft. Only admins can see this page."
             : "Preview. This is published."}
@@ -32,12 +32,12 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
         {content.kind === "events" && <EventView event={content.item} now={now} />}
         {content.kind === "projects" && <ProjectView project={content.item} />}
         {content.kind === "members" && (
-          <ul className="shell grid pt-12 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3">
             <MemberCard member={content.item} />
           </ul>
         )}
         {content.kind === "updates" && (
-          <ul className="shell pt-12">
+          <ul className="max-w-5xl">
             <UpdateItem update={content.item} now={now} featured={content.item.isFeatured} />
           </ul>
         )}

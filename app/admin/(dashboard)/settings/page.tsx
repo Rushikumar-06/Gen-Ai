@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminTitle } from "@/components/admin-ui";
 import { SettingsForm } from "@/components/settings-form";
 import { requireOwner } from "@/lib/admin";
 import { getSettings } from "@/lib/queries";
@@ -9,7 +10,7 @@ export default async function SettingsPage() {
   await requireOwner();
   return (
     <>
-      <h1 className="mb-8 text-4xl font-extrabold tracking-tight">Settings</h1>
+      <AdminTitle title="Settings" note="Saved changes show on the site straight away." />
       <SettingsForm defaults={await getSettings()} />
     </>
   );

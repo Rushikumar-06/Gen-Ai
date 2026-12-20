@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { deleteMessage, markMessage } from "@/app/admin/manage-actions";
+import { ActionButton } from "@/components/action-button";
+import { AdminTitle, Badge, SearchBox } from "@/components/admin-ui";
+import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
+import { ADMIN_PAGE_SIZE, adminPage, requireAdmin } from "@/lib/admin";
+import { prisma } from "@/lib/prisma";
+import { formatDateTime } from "@/lib/rules";
+
+export const metadata: Metadata = { title: "Inbox" };
+
+export default async function InboxPage({ searchParams }: PageProps<"/admin/inbox">) {
+  await requireAdmin();
+  const search = await searchParams;
+  const query = one(search.q).trim().slice(0, 100);
+  const unread = one(search.show) === "unread" ? "unread" : undefined;
+  const page = pageNumber(search.page);
+  const contains = { contains: query, mode: "insensitive" } as const;
+  const where = {
+    ...(unread && { readAt: null }),
+    ...(query && { OR: [{ name: contains }, { email: contains }, { body: contains }] }),
+  };
+  const [messages, total] = await Promise.all([
+    prisma.message.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...adminPage(page) }),
+    prisma.message.count({ where }),
+  ]);
+
+  return (
+    <>
+      <AdminTitle title="Inbox" note="Messages from the contact page. Replies open in your email app." />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <Tabs
+          label="Messages"
+          items={[
+            { href: href("/admin/inbox", { q: query }), label: "All", active: !unread },
+            { href: href("/admin/inbox", { q: query, show: "unread" }), label: "Unread", active: !!unread },
+          ]}
+        />
+        <SearchBox action="/admin/inbox" query={query} label="Search messages" hidden={{ show: unread }} />
+      </div>
+      {messages.length === 0 && (
+        <Empty>{query ? "No messages match." : unread ? "You’ve read everything." : "No messages yet."}</Empty>
+      )}
+      <ul>
+        {messages.map((message) => (
+          <li key={message.id} className="max-w-4xl border-t py-5">
+            <h2 className="heading flex flex-wrap items-center gap-3 text-lg">
+              <span className="break-words">{message.name}</span>
+              {!message.readAt && <Badge tone="hot">New</Badge>}
+            </h2>
+            <p className="text-[0.9375rem] break-all text-muted">
+              {message.email}, {formatDateTime(message.createdAt)}
+            </p>
+            <p className="mt-3 break-words whitespace-pre-line">{message.body}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-5">
+              <a
+                className="text-button text-accent"
+                href={`mailto:${encodeURIComponent(message.email).replace("%40", "@")}?subject=${encodeURIComponent("Re: your message")}&body=${encodeURIComponent(`\n\n${message.name} wrote:\n${message.body.slice(0, 1000)}`)}`}
+              >
+                Reply<span className="sr-only"> to {message.name}</span>
+              </a>
+              <ActionButton action={markMessage.bind(null, message.id, !message.readAt)}>
+                Mark as {message.readAt ? "unread" : "read"}
+              </ActionButton>
+              <ActionButton
+                action={deleteMessage.bind(null, message.id)}
+                question={`Delete the message from ${message.name}? This can’t be undone.`}
+                done="Message deleted"
+                className="text-button text-danger"
+              >
+                Delete<span className="sr-only"> message from {message.name}</span>
+              </ActionButton>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Pagination
+        path="/admin/inbox"
+        params={{ q: query, show: unread }}
+        page={page}
+        total={total}
+        size={ADMIN_PAGE_SIZE}
+      />
+    </>
+  );
+}

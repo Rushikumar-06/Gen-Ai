@@ -10,10 +10,10 @@ import { toInputValue } from "./rules";
 export type FormValues = Record<string, string | boolean>;
 
 export const getAdmin = cache(async () => {
-  const id = (await auth())?.user?.id;
-  if (!id) return null;
+  const session = await auth();
+  if (!session?.user?.id) return null;
   return prisma.admin.findUnique({
-    where: { id },
+    where: { id: session.user.id, sessionVersion: session.version },
     select: { id: true, name: true, email: true, role: true },
   });
 });
@@ -31,7 +31,15 @@ export function parseKind(value: string): Kind {
   return KINDS.find((kind) => kind === value) ?? notFound();
 }
 
-type Row = { id: string; title?: string; name?: string; status: "DRAFT" | "PUBLISHED"; updatedAt: Date };
+type Row = {
+  id: string;
+  title?: string;
+  name?: string;
+  status: "DRAFT" | "PUBLISHED";
+  updatedAt: Date;
+  startAt?: Date;
+  _count?: { registrations: number };
+};
 type Store = {
   findMany(args: object): Promise<Row[]>;
   findUnique(args: object): Promise<{ publishedAt: Date | null } | null>;
@@ -49,14 +57,36 @@ export const stores = {
   members: prisma.member,
 } as unknown as Record<Kind, Store>;
 
-export async function listContent(kind: Kind) {
+export const ADMIN_PAGE_SIZE = 25;
+
+export const adminPage = (page: number) => ({ skip: (page - 1) * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE });
+
+export async function listContent(
+  kind: Kind,
+  { query, status, page }: { query: string; status?: "DRAFT" | "PUBLISHED"; page: number },
+) {
   await requireAdmin();
   const label = kind === "members" ? "name" : "title";
-  const rows = await stores[kind].findMany({
-    select: { id: true, [label]: true, status: true, updatedAt: true },
-    orderBy: { updatedAt: "desc" },
-  });
-  return rows.map((row) => ({ ...row, title: row.title ?? row.name ?? "" }));
+  const where = { status, ...(query && { [label]: { contains: query, mode: "insensitive" } }) };
+  const [rows, total] = await Promise.all([
+    stores[kind].findMany({
+      where,
+      select: {
+        id: true,
+        [label]: true,
+        status: true,
+        updatedAt: true,
+        ...(kind === "events" && {
+          startAt: true,
+          _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
+        }),
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      ...adminPage(page),
+    }),
+    stores[kind].count({ where }),
+  ]);
+  return { total, items: rows.map((row) => ({ ...row, title: row.title ?? row.name ?? "" })) };
 }
 
 export async function countContent(kind: Kind) {

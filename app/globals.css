@@ -210,6 +210,21 @@
   .tab[aria-current] {
     color: var(--accent);
   }
+  .savebar {
+    position: sticky;
+    bottom: calc(3.75rem + env(safe-area-inset-bottom));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.875rem;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .text-button {
+    @apply inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline disabled:text-muted disabled:no-underline;
+  }
   .columns {
     display: flex;
     flex-direction: column;
@@ -243,6 +258,9 @@
     }
     .content {
       padding-block: 2.25rem 3rem;
+    }
+    .savebar {
+      bottom: 0;
     }
   }
   @media (min-width: 64rem) {

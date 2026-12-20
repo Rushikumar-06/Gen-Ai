@@ -3,13 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { ZodType } from "zod";
 import { saveContent } from "@/app/admin/actions";
-import { KIND_LABELS, type Field, type Kind } from "@/lib/content";
+import { KIND_LABELS, type Field, type Kind, type RegMode } from "@/lib/content";
 import { schemas } from "@/lib/validators";
+import { StatusBadge } from "./admin-ui";
 import { FormField, type Values } from "./form-field";
+import { useUnsaved } from "./use-unsaved";
 
 type Status = "DRAFT" | "PUBLISHED";
 
@@ -33,6 +35,9 @@ export function ContentForm({
     resolver: zodResolver(schemas[kind] as unknown as ZodType<Values, Values>),
   });
   const published = status === "PUBLISHED";
+  const { errors, isDirty } = form.formState;
+  const regMode = useWatch({ control: form.control, name: "regMode" }) as RegMode | undefined;
+  useUnsaved(isDirty);
 
   const save = (next: Status) =>
     form.handleSubmit(
@@ -42,7 +47,7 @@ export function ContentForm({
         const result = await saveContent({ kind, id, status: next, values }).catch(() => null);
         setBusy(false);
         if (!result) {
-          toast.error("Couldn't reach the server. Your changes are still here; try again.");
+          toast.error("Couldn’t reach the server. Your changes are still here; try again.");
           return;
         }
         if (!result.ok) {
@@ -74,21 +79,21 @@ export function ContentForm({
       className="grid max-w-3xl gap-7"
     >
       <p>
-        <span className={`px-1.5 py-0.5 font-semibold ${published ? "bg-mint" : "bg-yellow"}`}>
-          {published ? "Published" : "Draft"}
-        </span>{" "}
+        <StatusBadge status={status} />{" "}
         <span className="text-muted">
           {published ? "Saved changes go live straight away." : "Only admins can see this."}
         </span>
       </p>
-      {fields.map((field) => (
-        <FormField key={field.name} field={field} form={form} onUploading={setBusy} />
-      ))}
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-white py-4">
+      {fields
+        .filter(({ name, onlyFor }) => !onlyFor || !regMode || onlyFor.includes(regMode) || errors[name])
+        .map((field) => (
+          <FormField key={field.name} field={field} form={form} />
+        ))}
+      <div className="savebar">
         {published ? (
           <>
             <button type="submit" className="button" disabled={busy}>
-              Save changes
+              Save<span className="max-sm:hidden"> changes</span>
             </button>
             <button type="button" className="button-quiet" disabled={busy} onClick={() => save("DRAFT")}>
               Unpublish
@@ -108,13 +113,14 @@ export function ContentForm({
           <a
             href={`/admin/preview/${kind}/${id}`}
             target="_blank"
-            className="flex min-h-11 items-center px-2 font-semibold underline underline-offset-4"
+            className="text-button px-2"
           >
-            Preview saved version
+            Preview<span className="max-sm:hidden"> saved version</span>
           </a>
         ) : (
-          <span className="px-2 text-muted">Save a draft to preview the {KIND_LABELS[kind].one}.</span>
+          <span className="px-2 text-muted max-sm:hidden">Save a draft to preview the {KIND_LABELS[kind].one}.</span>
         )}
+        {isDirty && <span className="text-muted max-sm:hidden">Unsaved changes</span>}
       </div>
     </form>
   );

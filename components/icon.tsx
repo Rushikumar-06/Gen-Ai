@@ -54,6 +54,18 @@ const BY_PATH: Record<string, IconName> = {
   "/about": "people",
   "/contact": "mail",
   "/search": "search",
+  "/admin": "home",
+  "/admin/articles": "article",
+  "/admin/updates": "update",
+  "/admin/events": "calendar",
+  "/admin/projects": "project",
+  "/admin/members": "people",
+  "/admin/inbox": "mail",
+  "/admin/images": "image",
+  "/admin/categories": "tag",
+  "/admin/settings": "settings",
+  "/admin/people": "key",
+  "/admin/activity": "log",
 };
 
 export const iconFor = (href: string): IconName =>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CopyButton } from "@/components/copy-button";
 import { EventFacts } from "@/components/event";
 import { Icon } from "@/components/icon";
 import { CancelForm } from "@/components/public-forms";
-import { Share } from "@/components/share";
 import { Page } from "@/components/ui";
 import { findRegistration } from "@/lib/registration";
 import { isPastEvent } from "@/lib/rules";
@@ -64,7 +64,7 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
               <p className="mt-1 mb-4 text-muted">
                 We don’t send emails, so this private link is how you check or cancel your place.
               </p>
-              <Share url={absolute(`/registration/${code}`)} title={event.title} only="copy" />
+              <CopyButton text={absolute(`/registration/${code}`)}>Copy link</CopyButton>
             </section>
             <div className="mt-8 flex flex-wrap items-start gap-3">
               {live && (

@@ -2,21 +2,14 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { useWatch, type Control, type UseFormReturn } from "react-hook-form";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import type { Field } from "@/lib/content";
+import { ImagePicker } from "./image-picker";
 import { Markdown } from "./markdown";
 
 export type Values = Record<string, string | boolean>;
 
-export function FormField({
-  field,
-  form,
-  onUploading,
-}: {
-  field: Field;
-  form: UseFormReturn<Values>;
-  onUploading: (uploading: boolean) => void;
-}) {
+export function FormField({ field, form }: { field: Field; form: UseFormReturn<Values> }) {
   const { name, label, type, required, help, options } = field;
   const error = form.formState.errors[name]?.message;
   const described = [help && `${name}-help`, error && `${name}-error`].filter(Boolean).join(" ");
@@ -45,19 +38,20 @@ export function FormField({
     return (
       <div>
         <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input type="checkbox" className="size-5 accent-ink" {...props} {...form.register(name)} />
+          <input type="checkbox" className="size-5 accent-accent" {...props} {...form.register(name)} />
           {label}
         </label>
         {notes}
       </div>
     );
 
+  const Label = type === "image" ? "p" : "label";
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block font-semibold">
+      <Label htmlFor={type === "image" ? undefined : name} className="mb-1.5 block font-semibold">
         {label}
         {!required && <span className="font-normal text-muted"> (optional)</span>}
-      </label>
+      </Label>
       {type === "select" && (
         <select className="input" {...props} {...form.register(name)}>
           <option value="" disabled>
@@ -81,45 +75,103 @@ export function FormField({
         <input type="datetime-local" className="input sm:w-72" {...props} {...form.register(name)} />
       )}
       {type === "markdown" && (
-        <MarkdownField control={form.control} name={name}>
-          <textarea rows={20} className="input leading-relaxed" {...props} {...form.register(name)} />
+        <MarkdownField form={form} name={name}>
+          <textarea rows={18} className="input rounded-t-none leading-relaxed" {...props} {...form.register(name)} />
         </MarkdownField>
       )}
-      {type === "image" && <ImageField form={form} name={name} inputProps={props} onUploading={onUploading} />}
+      {type === "image" && <ImageField form={form} name={name} label={label} described={described || undefined} />}
       {notes}
     </div>
   );
 }
 
+const TOOLS = [
+  { label: "Heading", show: "H", before: "## ", line: true },
+  { label: "Bold", show: "B", before: "**", after: "**" },
+  { label: "Italic", show: "I", before: "*", after: "*" },
+  { label: "List", show: "List", before: "- ", line: true },
+  { label: "Quote", show: "Quote", before: "> ", line: true },
+  { label: "Link", show: "Link", before: "[", after: "](https://)" },
+  { label: "Code", show: "Code", before: "`", after: "`" },
+];
+
+function insert(area: HTMLTextAreaElement, text: string, from: number, to: number) {
+  area.focus();
+  area.setSelectionRange(from, to);
+  if (document.execCommand("insertText", false, text)) return;
+  area.setRangeText(text, from, to, "end");
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function format(area: HTMLTextAreaElement, { before, after = "", line }: (typeof TOOLS)[number]) {
+  const { value, selectionStart: start, selectionEnd: end } = area;
+  if (line) {
+    const from = value.lastIndexOf("\n", start - 1) + 1;
+    const text = value.slice(from, end).replace(/^/gm, before);
+    insert(area, text, from, end);
+    return;
+  }
+  const chosen = value.slice(start, end);
+  if (before === "`" && chosen.includes("\n")) {
+    insert(area, `\`\`\`\n${chosen}\n\`\`\``, start, end);
+    return;
+  }
+  insert(area, before + chosen + after, start, end);
+  area.setSelectionRange(start + before.length, start + before.length + chosen.length);
+}
+
 function MarkdownField({
-  control,
+  form,
   name,
   children,
 }: {
-  control: Control<Values>;
+  form: UseFormReturn<Values>;
   name: string;
   children: React.ReactNode;
 }) {
   const [preview, setPreview] = useState(false);
-  const text = String(useWatch({ control, name }) ?? "");
+  const text = String(useWatch({ control: form.control, name }) ?? "");
+  const area = () => document.getElementById(name) as HTMLTextAreaElement;
+  const tool = "min-h-11 min-w-11 rounded-md px-3 font-semibold hover:bg-line disabled:text-muted";
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted">
-          Markdown: ## heading, **bold**, - list, [text](link), ``` for code.
-        </p>
+      <div className="flex flex-wrap items-center rounded-t-lg border border-b-0 border-control bg-sunken p-1">
+        {TOOLS.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            aria-label={item.label}
+            disabled={preview}
+            onClick={() => format(area(), item)}
+            className={`${tool} ${item.label === "Italic" ? "italic" : ""}`}
+          >
+            {item.show}
+          </button>
+        ))}
+        <ImagePicker
+          className={tool}
+          onPick={(image) => {
+            setPreview(false);
+            const { value, selectionEnd } = area();
+            const lineEnd = value.indexOf("\n", selectionEnd);
+            const at = lineEnd < 0 ? value.length : lineEnd;
+            requestAnimationFrame(() => insert(area(), `\n\n![Describe this image](${image.url})\n`, at, at));
+          }}
+        >
+          Image
+        </ImagePicker>
         <button
           type="button"
           aria-pressed={preview}
           onClick={() => setPreview(!preview)}
-          className="min-h-11 font-semibold underline underline-offset-4"
+          className={`${tool} ml-auto text-accent`}
         >
-          {preview ? "Keep writing" : "Show formatted"}
+          {preview ? "Keep writing" : "Preview"}
         </button>
       </div>
       <div hidden={preview}>{children}</div>
       {preview && (
-        <div className="min-h-64 rounded-md border border-line p-5">
+        <div className="min-h-64 rounded-b-lg border border-control p-5">
           <Markdown>{text || "Nothing written yet."}</Markdown>
         </div>
       )}
@@ -130,63 +182,33 @@ function MarkdownField({
 function ImageField({
   form,
   name,
-  inputProps,
-  onUploading,
+  label,
+  described,
 }: {
   form: UseFormReturn<Values>;
   name: string;
-  inputProps: React.InputHTMLAttributes<HTMLInputElement>;
-  onUploading: (uploading: boolean) => void;
+  label: string;
+  described?: string;
 }) {
-  const [uploading, setUploading] = useState(false);
   const url = String(useWatch({ control: form.control, name }) ?? "");
-
-  const upload = async (input: HTMLInputElement) => {
-    const file = input.files?.[0];
-    if (!file) return;
+  const set = (value: string) => {
+    form.setValue(name, value, { shouldDirty: true });
     form.clearErrors(name);
-    if (file.size > 2 * 1024 * 1024) {
-      form.setError(name, { message: "Choose an image under 2 MB." });
-      input.value = "";
-      return;
-    }
-    const body = new FormData();
-    body.set("file", file);
-    setUploading(true);
-    onUploading(true);
-    const result: { url?: string; error?: string } = await fetch("/api/upload", { method: "POST", body })
-      .then((response) => response.json())
-      .catch(() => ({ error: "The upload didn't go through. Try again." }));
-    setUploading(false);
-    onUploading(false);
-    input.value = "";
-    if (result.url) form.setValue(name, result.url, { shouldDirty: true });
-    else form.setError(name, { message: result.error ?? "The upload didn't go through. Try again." });
   };
-
   return (
-    <div className="grid gap-3">
+    <div className="flex flex-wrap items-end gap-4">
       {url && (
-        <div className="flex flex-wrap items-end gap-4">
-          <Image src={url} alt="Current image" width={256} height={160} className="h-40 w-auto rounded-md" />
-          <button
-            type="button"
-            className="min-h-11 font-semibold text-danger underline underline-offset-4"
-            onClick={() => form.setValue(name, "", { shouldDirty: true })}
-          >
-            Remove image
-          </button>
-        </div>
+        <Image src={url} alt="Current image" width={256} height={160} className="h-40 w-auto rounded-lg bg-sunken" />
       )}
-      <input
-        {...inputProps}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        disabled={uploading}
-        onChange={(event) => upload(event.target)}
-        className="block w-full file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface file:px-5 file:font-semibold file:text-ink"
-      />
-      <p className="text-muted">{uploading ? "Uploading the image." : "JPG, PNG or WebP, up to 2 MB."}</p>
+      <ImagePicker id={name} aria-describedby={described} onPick={(image) => set(image.url)}>
+        {url ? "Change image" : "Choose an image"}
+        <span className="sr-only"> for {label}</span>
+      </ImagePicker>
+      {url && (
+        <button type="button" className="text-button text-danger" onClick={() => set("")}>
+          Remove image<span className="sr-only"> for {label}</span>
+        </button>
+      )}
     </div>
   );
 }

@@ -79,7 +79,10 @@ export function fillSeats(eventId: string, now = new Date()) {
 }
 
 export async function cancelRegistration(where: { code: string } | { id: string }, now = new Date()) {
-  const found = await prisma.registration.findUnique({ where, select: { id: true, eventId: true } });
+  const found = await prisma.registration.findUnique({
+    where,
+    select: { id: true, eventId: true, event: { select: { title: true } } },
+  });
   if (!found) return null;
   return prisma.$transaction(async (tx) => {
     await lockEvent(tx, found.eventId);
@@ -88,7 +91,7 @@ export async function cancelRegistration(where: { code: string } | { id: string 
       data: { status: "CANCELLED", attendedAt: null },
     });
     if (count) await promote(tx, found.eventId, now);
-    return found;
+    return { title: found.event.title };
   });
 }
 

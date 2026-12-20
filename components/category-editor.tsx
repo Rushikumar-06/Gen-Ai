@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { toast } from "sonner";
-import { deleteCategory, orderCategories, saveCategory, type ActionResult } from "@/app/admin/actions";
+import { useId, useState } from "react";
+import { deleteCategory, orderCategories, saveCategory } from "@/app/admin/actions";
 import { colorOf, COLORS, type CategoryKind } from "@/lib/content";
+import { useAction } from "./action-button";
 import { MoveButtons } from "./move-buttons";
 
 type Category = { id: string; name: string; color: string };
@@ -18,20 +17,7 @@ export function CategoryEditor({
   title: string;
   categories: Category[];
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-
-  const run = (action: () => Promise<ActionResult>, done: string, after?: () => void) =>
-    startTransition(async () => {
-      const result = await action().catch(() => null);
-      if (!result?.ok) {
-        toast.error(result?.error ?? "Couldn't reach the server. Nothing was changed.");
-        return;
-      }
-      toast.success(done);
-      after?.();
-      router.refresh();
-    });
+  const [pending, run] = useAction();
 
   const move = (from: number, to: number) => {
     const ids = categories.map(({ id }) => id);
@@ -41,12 +27,12 @@ export function CategoryEditor({
 
   return (
     <section>
-      <h2 className="mb-4 text-2xl font-bold">{title}</h2>
+      <h2 className="heading mb-4 text-2xl">{title}</h2>
       <ul>
         {categories.map((category, i) => (
           <li
             key={category.id}
-            className="flex flex-wrap items-end justify-between gap-4 border-t border-line py-4"
+            className="flex flex-wrap items-end justify-between gap-4 border-t py-4"
           >
             <CategoryFields
               key={`${category.name}-${category.color}`}
@@ -66,7 +52,7 @@ export function CategoryEditor({
               <button
                 type="button"
                 disabled={pending}
-                className="min-h-11 font-semibold text-danger underline underline-offset-4"
+                className="text-button text-danger"
                 onClick={() => {
                   if (confirm(`Delete “${category.name}”?`))
                     run(() => deleteCategory(category.id), "Category deleted");
@@ -78,7 +64,7 @@ export function CategoryEditor({
           </li>
         ))}
       </ul>
-      <div className="border-t border-line pt-4">
+      <div className="border-t pt-4">
         <CategoryFields
           key={categories.length}
           category={{ id: "", name: "", color: "blue" }}

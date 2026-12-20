@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { saveSettings } from "@/app/admin/actions";
@@ -10,6 +10,7 @@ import { HOME_SECTIONS, SETTINGS_FIELDS, type SiteSettings } from "@/lib/content
 import { settingsSchema } from "@/lib/validators";
 import { FormField, type Values } from "./form-field";
 import { MoveButtons } from "./move-buttons";
+import { useUnsaved } from "./use-unsaved";
 
 export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
   const router = useRouter();
@@ -19,12 +20,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
   const home = useFieldArray({ control: form.control, name: "home", keyName: "key" });
   const menu = useFieldArray({ control: form.control, name: "menu", keyName: "key" });
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  useUnsaved(isDirty);
 
   const save = form.handleSubmit(
     async (values) => {
@@ -32,7 +28,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
       const result = await saveSettings(values).catch(() => null);
       setBusy(false);
       if (!result?.ok) {
-        toast.error(result?.error ?? "Couldn't reach the server. Your changes are still here; try again.");
+        toast.error(result?.error ?? "Couldn’t reach the server. Your changes are still here; try again.");
         Object.entries(result?.fields ?? {}).forEach(([name, message], i) =>
           form.setError(name as keyof SiteSettings, { message }, { shouldFocus: i === 0 }),
         );
@@ -51,24 +47,24 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
     <form noValidate onSubmit={save} className="grid max-w-3xl gap-14">
       {SETTINGS_FIELDS.map((section) => (
         <fieldset key={section.title} className="grid gap-7">
-          <legend className="mb-5 text-2xl font-bold">{section.title}</legend>
+          <legend className="heading mb-5 text-2xl">{section.title}</legend>
+          {section.help && <p className="-mt-4 text-muted">{section.help}</p>}
           {section.fields.map((field) => (
             <FormField
               key={field.name}
               field={field}
               form={form as unknown as UseFormReturn<Values>}
-              onUploading={setBusy}
             />
           ))}
         </fieldset>
       ))}
 
       <fieldset>
-        <legend className="mb-2 text-2xl font-bold">Home page sections</legend>
+        <legend className="mb-2 heading text-2xl">Home page sections</legend>
         <p className="mb-5 text-muted">A section stays hidden while it has nothing to show.</p>
         <ul>
           {home.fields.map((section, i) => (
-            <li key={section.key} className="flex flex-wrap items-end gap-4 border-t border-line py-4">
+            <li key={section.key} className="flex flex-wrap items-end gap-4 border-t py-4">
               <TextInput
                 label={`Title for “${HOME_SECTIONS[section.id]}”`}
                 error={errors.home?.[i]?.title?.message}
@@ -87,10 +83,10 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-5 text-2xl font-bold">Menu</legend>
+        <legend className="mb-5 heading text-2xl">Menu</legend>
         <ul>
           {menu.fields.map((link, i) => (
-            <li key={link.key} className="flex flex-wrap items-end gap-4 border-t border-line py-4">
+            <li key={link.key} className="flex flex-wrap items-end gap-4 border-t py-4">
               <TextInput
                 label="Text"
                 error={errors.menu?.[i]?.label?.message}
@@ -110,7 +106,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
               />
               <button
                 type="button"
-                className="min-h-11 font-semibold text-danger underline underline-offset-4"
+                className="text-button text-danger"
                 onClick={() => menu.remove(i)}
               >
                 Remove<span className="sr-only"> menu link {i + 1}</span>
@@ -128,7 +124,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
         </button>
       </fieldset>
 
-      <div className="sticky bottom-0 flex items-center gap-4 border-t border-line bg-white py-4">
+      <div className="savebar">
         <button className="button" disabled={busy}>
           Save settings
         </button>
@@ -166,7 +162,7 @@ function TextInput({
 function Visible(props: React.ComponentProps<"input">) {
   return (
     <label className="flex min-h-11 items-center gap-2 font-semibold">
-      <input type="checkbox" className="size-5 accent-ink" {...props} />
+      <input type="checkbox" className="size-5 accent-accent" {...props} />
       Show
     </label>
   );

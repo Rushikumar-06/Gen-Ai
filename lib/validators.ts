@@ -2,6 +2,8 @@ import { z } from "zod";
 import { COLORS, HOME_SECTIONS, REG_MODES, REG_STATUSES, SOCIALS, type Kind } from "./content.ts";
 import { fromInputValue } from "./rules.ts";
 
+z.config({ jitless: true });
+
 const required = (label: string, max: number) =>
   z
     .string(`${label} is required.`)
@@ -238,7 +240,7 @@ export const registrationSchema = (question: string | null) =>
       "Enter a phone number, or leave this empty.",
     ),
     course: optional(100),
-    answer: question ? required("An answer", 500) : z.any().transform(() => null),
+    answer: question ? required("An answer", 500) : z.unknown().optional().transform(() => null),
   });
 
 export const messageSchema = z.object({
@@ -252,8 +254,9 @@ export const passwordSchema = z
   .min(12, "Use at least 12 characters.")
   .refine((value) => new TextEncoder().encode(value).length <= 72, "Use a shorter password.");
 
-export const inviteSchema = z.object({
-  name: required("Name", 100),
+export const nameSchema = z.object({ name: required("Name", 100) });
+
+export const inviteSchema = nameSchema.extend({
   email,
   role: z.enum(["OWNER", "EDITOR"], "Choose a role."),
 });
