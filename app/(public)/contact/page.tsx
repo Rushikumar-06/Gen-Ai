@@ -8,18 +8,19 @@ export const generateMetadata = () => getPageText("contact");
 export default async function ContactPage() {
   const [settings, text] = await Promise.all([getSettings(), getPageText("contact")]);
   const socials = Object.entries(SOCIALS).filter(([key]) => settings[key as keyof typeof SOCIALS]);
+  const aside = settings.email || socials.length > 0;
   return (
     <Page>
       <PageIntro title={text.title}>{text.description}</PageIntro>
-      <div className="columns">
-        <div className="max-w-[46rem]">
+      <div className={aside ? "columns" : "max-w-4xl"}>
+        <div className="panel sm:p-8">
           <ContactForm />
         </div>
-        {(settings.email || socials.length > 0) && (
-          <aside className="grid gap-6">
+        {aside && (
+          <aside className="grid gap-8">
             {settings.email && (
               <div>
-                <h2 className="mb-1 font-semibold">Email</h2>
+                <h2 className="heading mb-1 text-lg">Email</h2>
                 <a className="link break-all" href={`mailto:${settings.email}`}>
                   {settings.email}
                 </a>
@@ -27,7 +28,7 @@ export default async function ContactPage() {
             )}
             {socials.length > 0 && (
               <div>
-                <h2 className="mb-1 font-semibold">Elsewhere</h2>
+                <h2 className="heading mb-1 text-lg">Elsewhere</h2>
                 <ul>
                   {socials.map(([key, label]) => (
                     <li key={key}>

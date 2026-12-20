@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { colorOf } from "@/lib/content";
+import { Icon, type IconName } from "./icon";
 
 export const one = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
@@ -25,8 +26,7 @@ export function Page({ children }: { children: React.ReactNode }) {
 
 export function Tag({ category }: { category: { name: string; color: string } }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold">
-      <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: colorOf(category.color).ground }} />
+    <span className="text-[0.9375rem] font-semibold" style={{ color: colorOf(category.color) }}>
       {category.name}
     </span>
   );
@@ -37,21 +37,18 @@ export function Tabs({
   items,
 }: {
   label: string;
-  items: { href: string; label: string; active: boolean; color?: string }[];
+  items: { href: string; label: string; active: boolean }[];
 }) {
   return (
-    <nav aria-label={label} className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+    <nav aria-label={label} className="-mx-5 flex gap-1 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:-mx-1 md:flex-wrap md:px-1">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           scroll={false}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-4 font-semibold transition-colors ${item.active ? "border border-transparent bg-ink text-bg" : "border bg-surface hover:border-control"}`}
+          className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-4 font-semibold transition-colors ${item.active ? "bg-accent-soft text-accent" : "text-muted hover:bg-sunken hover:text-ink"}`}
         >
-          {item.color && (
-            <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: colorOf(item.color).ground }} />
-          )}
           {item.label}
         </Link>
       ))}
@@ -75,7 +72,7 @@ export function Pagination({
   const pages = Math.ceil(total / size);
   if (pages < 2) return null;
   return (
-    <nav aria-label="Pages" className="mt-12 flex flex-wrap items-center gap-4">
+    <nav aria-label="Pages" className="mt-14 flex flex-wrap items-center gap-4">
       {page > 1 && (
         <Link className="button-quiet" href={href(path, { ...params, page: page - 1 })}>
           Previous page
@@ -93,17 +90,56 @@ export function Pagination({
   );
 }
 
-export function PageIntro({ title, children }: { title: string; children?: React.ReactNode }) {
+export function PageIntro({
+  title,
+  tools,
+  children,
+}: {
+  title: string;
+  tools?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <header className="mb-8">
-      <h1 className="title text-[clamp(2.25rem,5vw,3.5rem)]">{title}</h1>
-      {children && <p className="mt-3 max-w-2xl text-lg text-muted">{children}</p>}
+    <header className="head flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+      <span aria-hidden className="mesh" />
+      <div className="min-w-0">
+        <h1 className="title text-[clamp(2.5rem,5vw,4.25rem)] break-words">{title}</h1>
+        {children && <p className="mt-4 max-w-2xl text-lg text-muted">{children}</p>}
+      </div>
+      {tools}
     </header>
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="panel text-lg">{children}</p>;
+export function Path({ href, label, children }: { href: string; label: string; children?: React.ReactNode }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-3 text-[0.9375rem]">
+      <Link
+        href={href}
+        className="group inline-flex min-h-11 items-center gap-2 font-semibold text-muted transition-colors hover:text-ink"
+      >
+        <Icon name="back" className="size-4 transition-transform group-hover:-translate-x-1" />
+        {label}
+      </Link>
+      {children && (
+        <>
+          <span aria-hidden className="text-control">
+            /
+          </span>
+          {children}
+        </>
+      )}
+    </nav>
+  );
+}
+
+export function Empty({ icon = "search", children }: { icon?: IconName; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center rounded-[0.875rem] border border-dashed border-control/60 px-6 py-14 text-center">
+      <Icon name={icon} className="size-9 text-accent" />
+      <p className="mt-4 max-w-md text-lg">{children}</p>
+    </div>
+  );
 }
 
 export function JsonLd({ data }: { data: Record<string, unknown> }) {

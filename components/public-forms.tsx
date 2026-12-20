@@ -98,7 +98,7 @@ export function RegisterForm({
       <Trap />
       <Problem state={state} />
       <div>
-        <button className="button w-full sm:w-auto" disabled={pending}>
+        <button className="button w-full sm:w-auto" disabled={pending} aria-busy={pending}>
           {pending ? "Sending" : waitlisted ? "Join the waitlist" : "Register"}
         </button>
       </div>
@@ -116,7 +116,7 @@ export function CancelForm({ code }: { code: string }) {
       }}
       className="grid justify-items-start gap-2"
     >
-      <button className="button-quiet text-danger" disabled={pending}>
+      <button className="button-quiet text-danger" disabled={pending} aria-busy={pending}>
         {pending ? "Cancelling" : "Cancel my place"}
       </button>
       <Problem state={state} />
@@ -144,7 +144,7 @@ export function ContactForm() {
       <Trap />
       <Problem state={state} />
       <div>
-        <button className="button w-full sm:w-auto" disabled={pending}>
+        <button className="button w-full sm:w-auto" disabled={pending} aria-busy={pending}>
           {pending ? "Sending" : "Send message"}
         </button>
       </div>

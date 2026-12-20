@@ -1,25 +1,25 @@
 import Link from "next/link";
 import type { Project } from "@/generated/prisma/client";
-import { COLORS } from "@/lib/content";
-import { hash } from "@/lib/rules";
+import type { WithPhoto } from "@/lib/queries";
 import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { Icon } from "./icon";
 import { Markdown } from "./markdown";
+import { Path } from "./ui";
 
-const tones = Object.keys(COLORS);
-export const projectColor = (slug: string) => tones[(hash(slug) >>> 8) % tones.length];
-
-export function Builders({ names }: { names: string }) {
-  const people = names
+export const builderNames = (names: string) =>
+  names
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
+
+function Builders({ names }: { names: string }) {
+  const people = builderNames(names);
   return (
     <p className="flex items-center gap-2.5 text-[0.9375rem]">
       <span className="flex -space-x-1">
         {people.slice(0, 4).map((name) => (
-          <span key={name} className="rounded-full ring-2 ring-surface">
+          <span key={name} className="rounded-full ring-2 ring-bg">
             <Avatar name={name} size={28} />
           </span>
         ))}
@@ -36,7 +36,7 @@ export function ProjectCards({
   heading: Heading = "h2",
   row = false,
 }: {
-  projects: Project[];
+  projects: WithPhoto<Project>[];
   heading?: "h2" | "h3";
   row?: boolean;
 }) {
@@ -46,21 +46,19 @@ export function ProjectCards({
         {projects.map((project, i) => (
           <li key={project.id} className="card group">
             <Cover
-              src={project.coverUrl}
-              color={projectColor(project.slug)}
-              icon="project"
+              src={project.photo}
               morph={project.id}
               eager={!row && i < 2}
-              sizes="(min-width: 1800px) 24rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+              sizes="(min-width: 1800px) 40rem, (min-width: 700px) 45vw, 92vw"
             />
-            <div className="flex flex-1 flex-col gap-2 p-5">
-              <Heading className="heading text-xl break-words">
+            <div className="flex flex-1 flex-col gap-1.5 pt-5">
+              <Heading className="heading text-[1.375rem] break-words">
                 <Link href={`/projects/${project.slug}`} className="after:absolute after:inset-0">
                   <span className="draw">{project.title}</span>
                 </Link>
               </Heading>
               <p className="line-clamp-2 text-muted">{project.description}</p>
-              <div className="mt-auto pt-3">
+              <div className="mt-auto pt-2.5">
                 <Builders names={project.builders} />
               </div>
             </div>
@@ -73,7 +71,7 @@ export function ProjectCards({
 
 export function ProjectLinks({ project }: { project: Pick<Project, "demoUrl" | "repoUrl"> }) {
   return (
-    <div className="flex flex-wrap gap-3 empty:hidden">
+    <div className="grid gap-3 empty:hidden">
       {project.demoUrl && (
         <a className="button" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
           Open the demo
@@ -90,34 +88,48 @@ export function ProjectLinks({ project }: { project: Pick<Project, "demoUrl" | "
   );
 }
 
-export function ProjectView({ project }: { project: Project }) {
+export function ProjectView({ project, children }: { project: WithPhoto<Project>; children?: React.ReactNode }) {
   return (
     <article>
-      <header className="max-w-[46rem]">
-        <h1 className="title text-[clamp(2.25rem,5vw,3.5rem)] break-words">{project.title}</h1>
-        <p className="mt-4 text-xl text-muted">{project.description}</p>
-        <div className="mt-6">
-          <Builders names={project.builders} />
-        </div>
-        <div className="mt-6">
-          <ProjectLinks project={project} />
-        </div>
+      <header className="head">
+        <span aria-hidden className="mesh" />
+        <Path href="/projects" label="Projects" />
+        <h1 className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{project.title}</h1>
+        <p className="mt-5 max-w-3xl text-xl text-muted">{project.description}</p>
       </header>
-      <Cover
-        src={project.coverUrl}
-        color={projectColor(project.slug)}
-        icon="project"
-        alt={project.coverUrl ? `Screenshot of ${project.title}` : ""}
-        morph={project.id}
-        eager
-        sizes="(min-width: 1024px) 48rem, 92vw"
-        className={`mt-8 rounded-2xl ${project.coverUrl ? "" : "aspect-3/1"}`}
-      />
-      {project.body && (
-        <div className="mt-10 max-w-[44rem]">
-          <Markdown>{project.body}</Markdown>
+      <div className="columns">
+        <div className="column">
+          <Cover
+            src={project.photo}
+            alt={project.coverUrl ? `Screenshot of ${project.title}` : ""}
+            morph={project.id}
+            eager
+            sizes="(min-width: 1024px) 60vw, 92vw"
+          />
+          {project.body && (
+            <div className="max-w-[46rem]">
+              <Markdown>{project.body}</Markdown>
+            </div>
+          )}
         </div>
-      )}
+        <aside className="grid gap-8 lg:sticky lg:top-8">
+          <div className="panel grid gap-5">
+            <div>
+              <h2 className="heading mb-3 text-lg">Built by</h2>
+              <ul className="grid gap-2.5">
+                {builderNames(project.builders).map((name) => (
+                  <li key={name} className="flex min-w-0 items-center gap-3">
+                    <Avatar name={name} size={36} />
+                    <span className="min-w-0 break-words">{name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ProjectLinks project={project} />
+          </div>
+          {children}
+        </aside>
+      </div>
     </article>
   );
 }

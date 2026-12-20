@@ -21,7 +21,7 @@ export function ErrorMessage({ retry, home = "/" }: { retry: () => void; home?: 
   const [busy, startRetry] = useTransition();
   return (
     <Message
-      tiles={[online ? { color: "red", icon: "alert" } : { color: "gray", icon: "offline" }]}
+      art={{ icon: online ? "alert" : "offline" }}
       title={online ? "This page didn’t load" : "You’re offline"}
       text={
         online
@@ -29,7 +29,7 @@ export function ErrorMessage({ retry, home = "/" }: { retry: () => void; home?: 
           : "Check your internet connection, then try again."
       }
     >
-      <button className="button" disabled={busy} onClick={() => startRetry(() => retry())}>
+      <button className="button" disabled={busy} aria-busy={busy} onClick={() => startRetry(() => retry())}>
         {busy ? "Trying again" : "Try again"}
       </button>
       <a className="button-quiet" href={home}>

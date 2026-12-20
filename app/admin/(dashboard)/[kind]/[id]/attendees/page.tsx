@@ -37,7 +37,11 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
 
   return (
     <>
-      <AdminTitle title="Attendees" note={`${event.title}, ${formatDateTime(event.startAt)}`}>
+      <AdminTitle
+        title="Attendees"
+        note={`${event.title}, ${formatDateTime(event.startAt)}`}
+        back={{ href: "/admin/events", label: "Events" }}
+      >
         <Link href={`/admin/events/${id}`} className="button-quiet">
           Edit event
         </Link>
@@ -48,7 +52,7 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
           </a>
         )}
       </AdminTitle>
-      <dl className="panel mb-8 flex flex-wrap gap-x-10 gap-y-4">
+      <dl className="panel mb-8 grid gap-6 sm:grid-cols-3">
         {[
           ["Seats taken", event.capacity ? `${counts.CONFIRMED} of ${event.capacity}` : counts.CONFIRMED],
           ["On the waitlist", counts.WAITLISTED],
@@ -56,7 +60,7 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse">
             <dt className="text-muted">{label}</dt>
-            <dd className="title text-3xl">{value}</dd>
+            <dd className="title text-4xl">{value}</dd>
           </div>
         ))}
       </dl>
@@ -75,7 +79,7 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
         <SearchBox action={path} query={query} label="Search attendees" hidden={{ status }} />
       </div>
       {people.length === 0 && (
-        <Empty>
+        <Empty icon="people">
           {query || status
             ? "Nobody matches."
             : event.regMode === "SITE"
@@ -83,9 +87,9 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
               : "This event doesn’t take registrations on this site. Choose “Form on this site” in the event to collect them here."}
         </Empty>
       )}
-      <ul>
+      <ul className="list empty:hidden">
         {people.map((person) => (
-          <li key={person.id} className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 border-t py-4">
+          <li key={person.id} className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 sm:px-6!">
             <div className="min-w-0 break-words">
               <h2 className="heading text-lg">
                 {person.name} <Badge tone={TONES[person.status]}>{ATTENDEE_STATUSES[person.status]}</Badge>

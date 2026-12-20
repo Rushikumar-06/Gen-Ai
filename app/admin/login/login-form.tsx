@@ -29,7 +29,7 @@ export function LoginForm() {
       <p role="alert" className="font-semibold text-danger empty:hidden">
         {error}
       </p>
-      <button className="button" disabled={pending}>
+      <button className="button" disabled={pending} aria-busy={pending}>
         {pending ? "Signing in" : "Sign in"}
       </button>
     </form>

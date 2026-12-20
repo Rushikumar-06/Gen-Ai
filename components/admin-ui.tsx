@@ -1,8 +1,24 @@
-export function AdminTitle({ title, note, children }: { title: string; note?: string; children?: React.ReactNode }) {
+import { Path } from "./ui";
+
+export function AdminTitle({
+  title,
+  note,
+  back,
+  mesh = false,
+  children,
+}: {
+  title: string;
+  note?: string;
+  back?: { href: string; label: string };
+  mesh?: boolean;
+  children?: React.ReactNode;
+}) {
   return (
-    <header className="mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+    <header className="head flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:py-8!">
+      {mesh && <span aria-hidden className="mesh" />}
       <div className="min-w-0">
-        <h1 className="title text-[clamp(1.75rem,4vw,2.5rem)] break-words">{title}</h1>
+        {back && <Path {...back} />}
+        <h1 className="title text-[clamp(2rem,4vw,3rem)] break-words">{title}</h1>
         {note && <p className="mt-1.5 text-muted">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
@@ -18,7 +34,7 @@ const TONES = {
 
 export function Badge({ tone, children }: { tone: keyof typeof TONES; children: React.ReactNode }) {
   return (
-    <span className={`inline-block rounded-md px-2 py-0.5 text-[0.9375rem] font-semibold ${TONES[tone]}`}>{children}</span>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[0.9375rem] font-semibold ${TONES[tone]}`}>{children}</span>
   );
 }
 

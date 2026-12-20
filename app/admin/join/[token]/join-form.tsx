@@ -35,7 +35,7 @@ export function JoinForm({ token, email }: { token: string; email: string }) {
       <p role="alert" className="font-semibold text-danger empty:hidden">
         {error}
       </p>
-      <button className="button" disabled={pending}>
+      <button className="button" disabled={pending} aria-busy={pending}>
         {pending ? "Saving" : "Save and sign in"}
       </button>
     </form>

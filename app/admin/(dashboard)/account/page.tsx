@@ -10,12 +10,12 @@ export default async function AccountPage() {
   return (
     <>
       <AdminTitle title="Account" note={admin.email} />
-      <div className="grid max-w-lg gap-14">
-        <section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section className="panel sm:p-8">
           <h2 className="heading mb-4 text-2xl">Your name</h2>
           <NameForm name={admin.name} />
         </section>
-        <section>
+        <section className="panel sm:p-8">
           <h2 className="heading mb-4 text-2xl">Password</h2>
           <PasswordForm email={admin.email} />
         </section>

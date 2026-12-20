@@ -1,18 +1,6 @@
 import Image from "next/image";
-import { COLORS } from "@/lib/content";
-import { hash } from "@/lib/rules";
 
-const tones = Object.values(COLORS);
-
-export function Avatar({
-  name,
-  src,
-  size = 32,
-}: {
-  name: string;
-  src?: string | null;
-  size?: number;
-}) {
+export function Avatar({ name, src, size = 32 }: { name: string; src?: string | null; size?: number }) {
   if (src)
     return (
       <Image
@@ -24,7 +12,6 @@ export function Avatar({
         style={{ width: size, height: size }}
       />
     );
-  const { ground, on } = tones[hash(name) % tones.length];
   const initials = name
     .split(/\s+/)
     .map((part) => [...part][0])
@@ -32,8 +19,8 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold uppercase"
-      style={{ width: size, height: size, fontSize: size * 0.4, background: ground, color: on }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent uppercase"
+      style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials[0]}
       {initials.length > 1 && initials[initials.length - 1]}

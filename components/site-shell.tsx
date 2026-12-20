@@ -11,7 +11,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only bg-coral px-4 py-3 font-semibold text-[#2b0d00] focus:not-sr-only focus:fixed focus:z-40"
+      className="sr-only rounded-br-lg bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:z-40"
     >
       Skip to content
     </a>
@@ -36,9 +36,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
     <>
       <SkipLink />
       {settings.announcementOn && (
-        <p className="bg-coral px-5 py-2.5 text-center font-semibold text-[#2b0d00]">
+        <p className="border-b bg-accent-soft px-5 py-2.5 text-center font-semibold">
           {settings.announcementHref ? (
-            <Link href={settings.announcementHref} className="underline underline-offset-4 outline-[#2b0d00]">
+            <Link href={settings.announcementHref} className="text-accent underline underline-offset-4">
               {settings.announcementText}
             </Link>
           ) : (
@@ -51,7 +51,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           <Brand href="/" name={settings.name} logoUrl={settings.logoUrl} />
           <div className="flex">
             <SearchButton className="icon-button">
-              <Icon name="search" className="size-[1.375rem]" />
+              <Icon name="search" className="size-5" />
               <span className="sr-only">Search</span>
             </SearchButton>
             <ThemeToggle />
@@ -65,10 +65,10 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
             hideName
             className="mb-4 justify-center wide:justify-start wide:px-2"
           />
-          <SearchButton className="nav-link mb-2 border border-white/15 bg-white/5">
-            <Icon name="search" className="size-[1.375rem]" />
+          <SearchButton className="nav-link mb-3 border">
+            <Icon name="search" className="size-5" />
             <span>Search</span>
-            <kbd className="ml-auto hidden rounded border border-white/25 px-1.5 font-sans text-sm font-medium wide:block">
+            <kbd className="ml-auto hidden rounded border px-1.5 font-sans text-sm font-medium wide:block">
               /
             </kbd>
           </SearchButton>
@@ -82,7 +82,8 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-t pt-5 text-muted">
+          <div aria-hidden className="wave" />
+          <footer className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 pt-4 text-[0.9375rem] text-muted">
             <p className="max-w-xl">{settings.footerText}</p>
             <ul className="flex flex-wrap gap-x-5">
               {[...more, { href: "/admin", label: "Admin" }].map(({ href, label }) => (

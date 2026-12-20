@@ -6,15 +6,15 @@ import { getSettings } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
+const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"] });
 
 const SAVED = `try{var d=document.documentElement.dataset,t=localStorage.getItem("theme");if(t==="light"||t==="dark")d.theme=t;if(localStorage.getItem("menu")==="small")d.menu="small"}catch(e){}`;
 
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0b1538" },
-    { media: "(prefers-color-scheme: dark)", color: "#070d20" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0e20" },
   ],
 };
 
@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     title: { default: name, template: `%s | ${name}` },
     description,
-    openGraph: { siteName: name, type: "website", images: shareImageUrl ? [shareImageUrl] : undefined },
+    openGraph: { siteName: name, type: "website", images: [shareImageUrl || "/og/site/home"] },
     twitter: { card: "summary_large_image" },
     alternates: { types: { "application/rss+xml": "/feed.xml" } },
   };

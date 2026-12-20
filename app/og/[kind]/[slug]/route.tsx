@@ -1,22 +1,25 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { projectColor } from "@/components/project";
-import { colorOf } from "@/lib/content";
 import { getArticle, getEvent, getProject, getSettings } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
+
+const background = `data:image/jpeg;base64,${await readFile(join(process.cwd(), "assets/share.jpg"), "base64")}`;
 
 async function find(kind: string, slug: string) {
   if (kind === "blog") {
     const item = await getArticle(slug);
-    return item && { title: item.title, detail: `By ${item.author}`, color: item.category.color };
+    return item && { title: item.title, detail: `By ${item.author}` };
   }
   if (kind === "events") {
     const item = await getEvent(slug);
-    return item && { title: item.title, detail: formatDateTime(item.startAt), color: item.category.color };
+    return item && { title: item.title, detail: formatDateTime(item.startAt) };
   }
   if (kind === "projects") {
     const item = await getProject(slug);
-    return item && { title: item.title, detail: `Built by ${item.builders}`, color: projectColor(slug) };
+    return item && { title: item.title, detail: `Built by ${item.builders}` };
   }
+  if (kind === "site" && slug === "home") return { title: (await getSettings()).headline, detail: "" };
   return null;
 }
 
@@ -24,7 +27,6 @@ export async function GET(_: Request, { params }: RouteContext<"/og/[kind]/[slug
   const { kind, slug } = await params;
   const [item, settings] = await Promise.all([find(kind, slug), getSettings()]);
   if (!item) return new Response("Not found", { status: 404 });
-  const { ground, deep, on } = colorOf(item.color);
   return new ImageResponse(
     <div
       style={{
@@ -34,24 +36,36 @@ export async function GET(_: Request, { params }: RouteContext<"/og/[kind]/[slug
         width: "100%",
         height: "100%",
         padding: 72,
-        background: `linear-gradient(135deg, ${ground}, ${deep})`,
-        color: on,
+        color: "#0b1533",
       }}
     >
-      <div style={{ display: "flex", fontSize: 34 }}>{settings.name}</div>
-      <div style={{ display: "flex", flexDirection: "column" }}>
+      <img src={background} alt="" width={1200} height={630} style={{ position: "absolute", top: 0, left: 0 }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 34 }}>
+        <svg width="44" height="44" viewBox="4 4 25 25">
+          <path
+            d="M21.5 9.5A9.5 9.5 0 1 0 25.5 17H17"
+            fill="none"
+            stroke="#533afd"
+            strokeWidth="4.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {settings.name}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", width: 800 }}>
         <div
           style={{
             display: "block",
-            fontSize: item.title.length > 70 ? 60 : 80,
-            lineHeight: 1.08,
+            fontSize: item.title.length > 60 ? 58 : 76,
+            lineHeight: 1.1,
             letterSpacing: -2.5,
             lineClamp: 4,
           }}
         >
           {item.title}
         </div>
-        <div style={{ display: "block", marginTop: 32, fontSize: 34, lineClamp: 1 }}>{item.detail}</div>
+        <div style={{ display: "block", marginTop: 28, fontSize: 32, color: "#59637f", lineClamp: 1 }}>{item.detail}</div>
       </div>
     </div>,
     {

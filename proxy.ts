@@ -44,7 +44,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api/|_next/static|_next/image|og/|icon|apple-icon.png|manifest.webmanifest|sw.js|feed.xml|sitemap.xml|robots.txt).*)",
+      source: "/((?!api/|_next/static|_next/image|og/|photos/|ribbon|wave.svg|icon|apple-icon.png|manifest.webmanifest|sw.js|feed.xml|sitemap.xml|robots.txt).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

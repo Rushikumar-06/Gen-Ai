@@ -5,8 +5,9 @@ import { EventView } from "@/components/event";
 import { MemberCard } from "@/components/member";
 import { ProjectView } from "@/components/project";
 import { SiteShell } from "@/components/site-shell";
-import { UpdateItem } from "@/components/update";
+import { UpdateList } from "@/components/update";
 import { getContent, parseKind } from "@/lib/admin";
+import { withPhotos } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Preview", robots: { index: false } };
 
@@ -28,18 +29,18 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
         </p>
       </div>
       <SiteShell>
-        {content.kind === "articles" && <ArticleView article={content.item} />}
-        {content.kind === "events" && <EventView event={content.item} now={now} />}
-        {content.kind === "projects" && <ProjectView project={content.item} />}
+        {content.kind === "articles" && <ArticleView article={(await withPhotos("articles", [content.item]))[0]} />}
+        {content.kind === "events" && <EventView event={(await withPhotos("events", [content.item]))[0]} now={now} />}
+        {content.kind === "projects" && <ProjectView project={(await withPhotos("projects", [content.item]))[0]} />}
         {content.kind === "members" && (
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid pt-12 sm:grid-cols-2 lg:grid-cols-3">
             <MemberCard member={content.item} />
           </ul>
         )}
         {content.kind === "updates" && (
-          <ul className="max-w-5xl">
-            <UpdateItem update={content.item} now={now} featured={content.item.isFeatured} />
-          </ul>
+          <div className="pt-12">
+            <UpdateList updates={[content.item]} now={now} heading="h2" full />
+          </div>
         )}
       </SiteShell>
     </>

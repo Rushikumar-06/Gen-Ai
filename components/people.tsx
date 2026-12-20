@@ -101,7 +101,7 @@ export function InviteForm() {
             </label>
           ))}
         </fieldset>
-        <button className="button justify-self-start" disabled={pending}>
+        <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
           {pending ? "Making the link" : "Make an invite link"}
         </button>
       </form>
@@ -176,7 +176,7 @@ export function NameForm({ name }: { name: string }) {
       }}
     >
       <TextField label="Name" name="name" defaultValue={name} required maxLength={100} autoComplete="name" error={fields.name} />
-      <button className="button justify-self-start" disabled={pending}>
+      <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
         Save name
       </button>
     </form>
@@ -219,7 +219,7 @@ export function PasswordForm({ email }: { email: string }) {
         autoComplete="new-password"
         error={fields.password}
       />
-      <button className="button justify-self-start" disabled={pending}>
+      <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
         {pending ? "Changing" : "Change password"}
       </button>
     </form>

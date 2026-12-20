@@ -21,7 +21,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
   return (
     <Page>
       <PageIntro title={text.title}>{text.description}</PageIntro>
-      <div className="mb-9 flex flex-wrap items-center gap-x-10 gap-y-3">
+      <div className="mb-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
         <Tabs
           label="Event dates"
           items={[
@@ -33,11 +33,10 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
           label="Event types"
           items={[
             { href: href("/events", { tab }), label: "All types", active: !category },
-            ...categories.map(({ slug, name, color }) => ({
+            ...categories.map(({ slug, name }) => ({
               href: href("/events", { tab, type: slug }),
               label: name,
               active: slug === category,
-              color,
             })),
           ]}
         />
@@ -45,7 +44,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
       {items.length > 0 ? (
         <EventList events={items} now={now} />
       ) : (
-        <Empty>
+        <Empty icon="calendar">
           {category ? (
             <>
               No {past ? "past" : "upcoming"} events of this type.{" "}

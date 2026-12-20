@@ -23,7 +23,10 @@ export default async function EditContentPage({ params }: PageProps<"/admin/[kin
   const title = "title" in item ? item.title : item.name;
   return (
     <>
-      <AdminTitle title={`Edit ${KIND_LABELS[kind].one}`}>
+      <AdminTitle
+        title={`Edit ${KIND_LABELS[kind].one}`}
+        back={{ href: `/admin/${kind}`, label: KIND_LABELS[kind].many }}
+      >
         {kind === "events" && (
           <Link href={`/admin/events/${id}/attendees`} className="button-quiet">
             Attendees ({registrations})

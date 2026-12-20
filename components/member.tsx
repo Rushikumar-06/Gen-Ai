@@ -9,13 +9,13 @@ const LINKS = [
 
 export function MemberCard({ member }: { member: Member }) {
   return (
-    <li className="flex flex-col items-start gap-1">
-      <span className="mb-2">
-        <Avatar name={member.name} src={member.photoUrl} size={96} />
+    <li className="flex flex-col items-start gap-0.5">
+      <span className="mb-4">
+        <Avatar name={member.name} src={member.photoUrl} size={104} />
       </span>
       <h3 className="heading text-xl">{member.name}</h3>
       <p className="text-muted">{member.role}</p>
-      {member.bio && <p className="mt-1">{member.bio}</p>}
+      {member.bio && <p className="mt-2 text-[0.9375rem]">{member.bio}</p>}
       <p className="flex flex-wrap gap-x-4 empty:hidden">
         {LINKS.map(([key, label]) => {
           const url = member[key];

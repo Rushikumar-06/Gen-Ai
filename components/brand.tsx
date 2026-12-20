@@ -1,6 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 
+export function Logo({ className = "size-8" }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="4.5 4.5 24 24" className={`shrink-0 overflow-visible text-accent ${className}`}>
+      <path
+        d="M21.5 9.5A9.5 9.5 0 1 0 25.5 17H17"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function Brand({
   href,
   name,
@@ -25,10 +40,10 @@ export function Brand({
           className="h-10 w-auto max-w-40 rounded-lg bg-white object-contain p-1 in-[.sidebar]:max-w-16 wide:max-w-44!"
         />
       ) : (
-        <Image src="/icon.svg" alt="" width={36} height={36} unoptimized className="size-9 shrink-0" />
+        <Logo className="size-6" />
       )}
       {!logoUrl && (
-        <span aria-hidden className={`title truncate text-lg ${hideName ? "hidden wide:inline" : ""}`}>
+        <span aria-hidden className={`heading truncate text-[1.0625rem] ${hideName ? "hidden wide:inline" : ""}`}>
           {name}
         </span>
       )}

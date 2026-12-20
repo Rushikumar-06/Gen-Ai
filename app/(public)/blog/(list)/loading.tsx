@@ -1,10 +1,5 @@
-import { CardBones, IntroBones, Loading } from "@/components/skeleton";
+import { CardsLoading } from "@/components/skeleton";
 
 export default function ArticlesLoading() {
-  return (
-    <Loading>
-      <IntroBones tabs={5} />
-      <CardBones />
-    </Loading>
-  );
+  return <CardsLoading tabs />;
 }

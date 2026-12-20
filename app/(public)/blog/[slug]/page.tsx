@@ -56,12 +56,9 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
         }}
       />
       <div aria-hidden className="progress" />
-      <div className="columns">
-        <div className="column">
-          <ArticleView article={article} />
-        </div>
-        <aside className="grid gap-9 lg:sticky lg:top-9">
-          <div className="flex items-center gap-4">
+      <ArticleView article={article}>
+        <aside className="grid gap-9 lg:sticky lg:top-8">
+          <div className="panel flex items-center gap-4">
             <Avatar name={article.author} size={52} />
             <div className="min-w-0">
               <p className="heading text-lg break-words">{article.author}</p>
@@ -72,13 +69,13 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
           </div>
           {headings.length > 1 && (
             <nav aria-label="On this page" className="max-lg:hidden">
-              <h2 className="mb-2 font-semibold">On this page</h2>
-              <ul className="border-l-2">
+              <h2 className="heading mb-3 text-lg">On this page</h2>
+              <ul className="border-l">
                 {headings.map(({ id, text }, i) => (
                   <li key={id + i}>
                     <a
                       href={`#${id}`}
-                      className="-ml-0.5 block border-l-2 border-transparent py-1.5 pl-4 text-muted transition-colors hover:border-accent hover:text-ink"
+                      className="-ml-px block border-l border-transparent py-1.5 pl-4 text-muted transition-colors hover:border-accent hover:text-ink"
                     >
                       {text}
                     </a>
@@ -89,10 +86,10 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
           )}
           <Share url={url} title={article.title} />
         </aside>
-      </div>
+      </ArticleView>
       {related.length > 0 && (
-        <section className="mt-20">
-          <h2 className="title mb-7 text-3xl">Read next</h2>
+        <section className="section mt-16">
+          <h2 className="title mb-8 text-[clamp(1.75rem,3vw,2.5rem)]">Read next</h2>
           <ArticleCards articles={related} heading="h3" />
         </section>
       )}

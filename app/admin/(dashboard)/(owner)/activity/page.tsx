@@ -17,10 +17,10 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
   return (
     <>
       <AdminTitle title="Activity" note="Who changed what, newest first." />
-      {entries.length === 0 && <Empty>No changes recorded yet.</Empty>}
-      <ul>
+      {entries.length === 0 && <Empty icon="log">No changes recorded yet.</Empty>}
+      <ul className="list empty:hidden">
         {entries.map((entry) => (
-          <li key={entry.id} className="flex flex-wrap justify-between gap-x-8 border-t py-3.5">
+          <li key={entry.id} className="flex flex-wrap justify-between gap-x-8 sm:px-6!">
             <p className="min-w-0 break-words">
               <span className="font-semibold">{entry.adminName}</span> {entry.action.toLowerCase()}{" "}
               <span className="font-semibold">{entry.target}</span>

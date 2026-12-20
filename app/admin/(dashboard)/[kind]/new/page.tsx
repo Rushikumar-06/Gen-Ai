@@ -13,7 +13,10 @@ export default async function NewContentPage({ params }: PageProps<"/admin/[kind
   const admin = await requireAdmin();
   return (
     <>
-      <AdminTitle title={`New ${KIND_LABELS[kind].one}`} />
+      <AdminTitle
+        title={`New ${KIND_LABELS[kind].one}`}
+        back={{ href: `/admin/${kind}`, label: KIND_LABELS[kind].many }}
+      />
       <ContentForm
         kind={kind}
         fields={await formFields(kind)}

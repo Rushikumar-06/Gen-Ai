@@ -20,10 +20,10 @@ export function ThemeToggle({ className = "icon-button", label = false }: { clas
       }}
     >
       <span className="only-light">
-        <Icon name="moon" className="size-[1.375rem]" />
+        <Icon name="moon" className="size-5" />
       </span>
       <span className="only-dark">
-        <Icon name="sun" className="size-[1.375rem]" />
+        <Icon name="sun" className="size-5" />
       </span>
       <span className={label ? "only-light" : "sr-only"}>{label ? "Dark" : "Switch between light and dark"}</span>
       {label && <span className="only-dark">Light</span>}

@@ -14,7 +14,7 @@ export default async function CategoriesPage() {
   return (
     <>
       <AdminTitle title="Categories" note="Changes show on the site straight away." />
-      <div className="grid gap-14">
+      <div className="grid items-start gap-12 2xl:grid-cols-3 2xl:gap-8">
         {kinds.map((kind, i) => (
           <CategoryEditor key={kind} kind={kind} title={CATEGORY_KINDS[kind]} categories={lists[i]} />
         ))}

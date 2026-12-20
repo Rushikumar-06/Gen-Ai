@@ -67,7 +67,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             className="mb-4 justify-center wide:justify-start wide:px-2"
           />
           <SideNav groups={groups} />
-          <div className="sticky -bottom-3 mt-auto -mb-3 grid gap-0.5 bg-navy pt-3 pb-3">
+          <div className="sticky -bottom-3 mt-auto -mb-3 grid gap-0.5 border-t bg-bg pt-2 pb-3">
             <Link href="/admin/account" className="nav-link">
               <Avatar name={admin.name} size={26} />
               <span className="max-w-full truncate">
@@ -77,13 +77,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
             <div className="nav-tools">
               <Link href="/" className="nav-link" title="View site">
-                <Icon name="external" className="size-[1.375rem]" />
+                <Icon name="external" className="size-5" />
                 <span>View site</span>
               </Link>
               <ThemeToggle className="nav-link" label />
               <form action={logOut} className="contents">
                 <button className="nav-link" title="Sign out">
-                  <Icon name="exit" className="size-[1.375rem]" />
+                  <Icon name="exit" className="size-5" />
                   <span>Sign out</span>
                 </button>
               </form>

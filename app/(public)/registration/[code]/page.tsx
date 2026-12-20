@@ -27,24 +27,22 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
 
   return (
     <Page>
-      <div className="max-w-[46rem]">
-        <p
-          className={`mb-5 inline-flex size-14 items-center justify-center rounded-xl ${status === "CONFIRMED" ? "bg-good-soft text-good" : status === "WAITLISTED" ? "bg-hot-soft text-hot" : "bg-sunken text-muted"}`}
-        >
-          <Icon
-            name={status === "CONFIRMED" ? "check" : status === "WAITLISTED" ? "clock" : "close"}
-            className="size-7"
-          />
-        </p>
-        <h1 className="title text-[clamp(2.25rem,5vw,3.5rem)]">{heading}</h1>
-        <p className="mt-4 text-lg text-muted">
+      <header className="head">
+        <span aria-hidden className="mesh" />
+        <Icon
+          name={status === "CONFIRMED" ? "check" : status === "WAITLISTED" ? "clock" : "close"}
+          className={`mb-4 size-12 ${status === "CONFIRMED" ? "text-good" : status === "WAITLISTED" ? "text-hot" : "text-muted"}`}
+        />
+        <h1 className="title text-[clamp(2.5rem,5vw,4.25rem)]">{heading}</h1>
+        <p className="mt-4 max-w-2xl text-lg break-words text-muted">
           {status === "CONFIRMED" && `${name}, you’re registered as ${email}.`}
           {status === "WAITLISTED" &&
             `${name}, you’re number ${position} in line. If someone cancels, this page will show that you have a seat.`}
           {status === "CANCELLED" && `${name}, you no longer have a place at this event.`}
         </p>
-
-        <section className="panel mt-8">
+      </header>
+      <div className="columns">
+        <section className="panel sm:p-8">
           <h2 className="heading mb-5 text-2xl">
             {live ? (
               <Link href={`/events/${event.slug}`} className="draw">
@@ -58,15 +56,15 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
         </section>
 
         {status !== "CANCELLED" && !past && (
-          <>
-            <section className="mt-8">
-              <h2 className="heading text-xl">Save this page</h2>
+          <aside className="grid gap-8">
+            <section>
+              <h2 className="heading text-lg">Save this page</h2>
               <p className="mt-1 mb-4 text-muted">
                 We don’t send emails, so this private link is how you check or cancel your place.
               </p>
               <CopyButton text={absolute(`/registration/${code}`)}>Copy link</CopyButton>
             </section>
-            <div className="mt-8 flex flex-wrap items-start gap-3">
+            <div className="flex flex-wrap items-start gap-3">
               {live && (
                 <a className="button-quiet" href={`/events/${event.slug}/calendar.ics`} download>
                   <Icon name="calendar" />
@@ -75,12 +73,14 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
               )}
               <CancelForm code={code} />
             </div>
-          </>
+          </aside>
         )}
         {status === "CANCELLED" && live && !past && (
-          <Link className="button mt-8" href={`/events/${event.slug}#register`}>
-            Register again
-          </Link>
+          <p>
+            <Link className="button" href={`/events/${event.slug}#register`}>
+              Register again
+            </Link>
+          </p>
         )}
       </div>
     </Page>

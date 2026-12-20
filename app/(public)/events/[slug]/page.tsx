@@ -78,11 +78,33 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
           organizer: { "@type": "Organization", name: settings.name, url: absolute("/") },
         }}
       />
-      <div className="columns">
-        <div className="column">
-          <EventView event={event} now={now}>
-            <div className="panel mt-6 grid gap-6 lg:hidden">{facts}</div>
-          </EventView>
+      <EventView
+        event={event}
+        now={now}
+        aside={
+          <aside className="grid gap-8">
+            <div className="panel grid gap-6">{facts}</div>
+            {!past && (
+              <div>
+                <h2 className="heading mb-3 text-lg">Add to your calendar</h2>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    className="button-quiet px-4"
+                    href={googleCalendarUrl(event, url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Google
+                  </a>
+                  <a className="button-quiet px-4" href={`/events/${event.slug}/calendar.ics`} download>
+                    Apple or Outlook
+                  </a>
+                </div>
+              </div>
+            )}
+          </aside>
+        }
+      >
           {form && (
             <section id="register" className="panel max-w-[46rem] scroll-mt-20 sm:p-8">
               <h2 className="title text-3xl">{full ? "Join the waitlist" : "Register"}</h2>
@@ -104,41 +126,8 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <RegisterForm eventId={event.id} question={event.regQuestion} waitlisted={full} />
             </section>
           )}
-        </div>
-        <aside className="grid gap-8 max-lg:hidden lg:sticky lg:top-9">
-          <div className="panel grid gap-6">{facts}</div>
-          {!past && (
-            <div>
-              <h2 className="mb-2 font-semibold">Add to your calendar</h2>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  className="button-quiet px-4"
-                  href={googleCalendarUrl(event, url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Google
-                </a>
-                <a className="button-quiet px-4" href={`/events/${event.slug}/calendar.ics`} download>
-                  Apple or Outlook
-                </a>
-              </div>
-            </div>
-          )}
-          <div>
-            <Share url={url} title={event.title} />
-          </div>
-        </aside>
-        <div className="grid gap-8 lg:hidden">
-          {!past && (
-            <a className="button-quiet justify-self-start" href={`/events/${event.slug}/calendar.ics`} download>
-              <Icon name="calendar" />
-              Add to calendar
-            </a>
-          )}
-          <Share url={url} title={event.title} />
-        </div>
-      </div>
+        <Share url={url} title={event.title} />
+      </EventView>
     </Page>
   );
 }

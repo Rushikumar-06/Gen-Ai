@@ -1,45 +1,41 @@
 import Link from "next/link";
-import type { Event, Member, Update } from "@/generated/prisma/client";
-import type { WithCategory } from "@/lib/queries";
-import { formatDate, formatTime, formatWeekday, registrationState } from "@/lib/rules";
+import type { Event, Member } from "@/generated/prisma/client";
+import type { WithCategory, WithPhoto } from "@/lib/queries";
+import { formatTime, formatWeekday, registrationState } from "@/lib/rules";
 import { Avatar } from "./avatar";
 import { Cover } from "./cover";
-import { DateTile, place, when } from "./event";
+import { place, when } from "./event";
 import { Icon } from "./icon";
-import { Countdown } from "./update";
 
-export function NextEvent({ event, now }: { event: WithCategory<Event>; now: Date }) {
+export function NextEvent({ event, now }: { event: WithPhoto<WithCategory<Event>>; now: Date }) {
   const open = event.regMode !== "NONE" && registrationState(event, now) === "OPEN";
   return (
-    <article className="card group text-ink">
-      <div className="relative">
-        <Cover
-          src={event.posterUrl}
-          color={event.category.color}
-          icon="calendar"
-          label={event.category.name}
-          morph={event.id}
-          eager
-          sizes="(min-width: 1024px) 32rem, 92vw"
-          className="aspect-5/2 md:max-lg:aspect-4/1"
-        />
-        <DateTile date={event.startAt} className="absolute right-4 -bottom-6 size-20 bg-surface shadow-(--lift)" />
-      </div>
-      <div className="p-5 pt-4 sm:p-6 sm:pt-5">
-        <p className="pr-24 font-semibold text-hot">{when(event, now)}</p>
-        <h2 className="heading mt-2 text-2xl break-words">
+    <article className="floating group">
+      <Cover
+        src={event.photo}
+        morph={event.id}
+        eager
+        sizes="(min-width: 1024px) 27rem, 92vw"
+        className="aspect-2/1 rounded-b-none"
+      />
+      <div className="p-5 sm:p-6">
+        <p className="text-[0.9375rem] font-semibold">
+          <span className="text-accent">{event.category.name}</span>
+          <span className="ml-3 text-hot">{when(event, now)}</span>
+        </p>
+        <h2 className="heading mt-1.5 text-[1.4375rem] break-words">
           <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0">
             <span className="draw">{event.title}</span>
           </Link>
         </h2>
-        <ul className="mt-3 grid gap-1.5 text-muted">
+        <ul className="mt-3.5 grid gap-2 text-[0.9375rem] text-muted">
           <li className="flex gap-2.5">
-            <Icon name="clock" className="mt-0.5 size-5" />
+            <Icon name="clock" className="size-5" />
             {formatWeekday(event.startAt)}, {formatTime(event.startAt)}
           </li>
-          <li className="flex min-w-0 gap-2.5 break-words">
-            <Icon name="pin" className="mt-0.5 size-5" />
-            {place(event.venue)}
+          <li className="flex min-w-0 gap-2.5">
+            <Icon name="pin" className="size-5" />
+            <span className="min-w-0 break-words">{place(event.venue)}</span>
           </li>
         </ul>
         <span
@@ -53,11 +49,22 @@ export function NextEvent({ event, now }: { event: WithCategory<Event>; now: Dat
   );
 }
 
-export function HomeRow({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+export function HomeSection({
+  title,
+  href,
+  mesh = false,
+  children,
+}: {
+  title: string;
+  href: string;
+  mesh?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="mt-12 md:mt-14">
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="title text-[clamp(1.5rem,3vw,1.875rem)]">{title}</h2>
+    <section className="section">
+      {mesh && <span aria-hidden className="mesh" />}
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <h2 className="title text-[clamp(1.75rem,3vw,2.5rem)]">{title}</h2>
         <Link
           href={href}
           className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
@@ -72,44 +79,16 @@ export function HomeRow({ title, href, children }: { title: string; href: string
   );
 }
 
-export function DeadlineCards({ updates, now }: { updates: Update[]; now: Date }) {
-  return (
-    <div className="cards-box">
-      <ul className="cards cards-row rise">
-        {updates.map((update) => (
-          <li key={update.id} className="card group flex-row! items-center gap-4 p-4">
-            {update.deadline && <Countdown deadline={update.deadline} now={now} small />}
-            <div className="min-w-0 flex-1">
-              <h3 className="heading line-clamp-2 break-words">
-                <a href={update.externalUrl} target="_blank" rel="noopener noreferrer" className="after:absolute after:inset-0">
-                  <span className="draw">{update.title}</span>
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </h3>
-              {update.deadline && (
-                <p className="mt-1 text-[0.9375rem] text-muted">
-                  Closes{" "}
-                  <time dateTime={update.deadline.toISOString()}>
-                    {formatDate(update.deadline)}, {formatTime(update.deadline)}
-                  </time>
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function TeamRow({ members }: { members: Member[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border bg-surface p-6 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+    <ul className="grid gap-x-8 gap-y-7 min-[28rem]:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       {members.map((member) => (
-        <li key={member.id} className="flex flex-col items-center text-center">
-          <Avatar name={member.name} src={member.photoUrl} size={80} />
-          <span className="mt-3 max-w-full leading-snug font-semibold break-words">{member.name}</span>
-          <span className="max-w-full text-[0.9375rem] break-words text-muted">{member.role}</span>
+        <li key={member.id} className="flex min-w-0 items-center gap-4">
+          <Avatar name={member.name} src={member.photoUrl} size={60} />
+          <div className="min-w-0">
+            <p className="heading break-words">{member.name}</p>
+            <p className="text-[0.9375rem] break-words text-muted">{member.role}</p>
+          </div>
         </li>
       ))}
     </ul>

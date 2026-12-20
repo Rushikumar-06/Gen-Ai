@@ -24,11 +24,11 @@ export default async function ImagesPage({ searchParams }: PageProps<"/admin/ima
       <AdminTitle title="Images" note="Everything uploaded for the site. JPG, PNG or WebP, up to 2 MB.">
         <UploadButton />
       </AdminTitle>
-      {images.length === 0 && <Empty>No images yet. Upload one here, or while writing.</Empty>}
-      <ul className="grid gap-x-6 gap-y-9 min-[28rem]:grid-cols-2 lg:grid-cols-3">
+      {images.length === 0 && <Empty icon="image">No images yet. Upload one here, or while writing.</Empty>}
+      <ul className="grid gap-x-6 gap-y-9 min-[28rem]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {images.map((image) => (
           <li key={image.id} className="min-w-0">
-            <span className="relative block aspect-3/2 overflow-hidden rounded-lg bg-sunken">
+            <span className="relative block aspect-3/2 overflow-hidden rounded-[0.875rem] bg-sunken">
               <Image src={image.url} alt="" fill sizes="(min-width: 1024px) 22rem, 45vw" className="object-contain" />
             </span>
             <h2 className="mt-2 truncate font-semibold">{image.name}</h2>

@@ -21,8 +21,9 @@ const ARTICLE_CARD = {
 
 export type CategoryTag = { slug: string; name: string; color: string };
 export type WithCategory<T> = T & { category: CategoryTag };
-export type ArticleCard = WithCategory<
-  Pick<Article, "id" | "title" | "slug" | "description" | "coverUrl" | "author" | "publishedAt">
+export type WithPhoto<T> = T & { photo: string };
+export type ArticleCard = WithPhoto<
+  WithCategory<Pick<Article, "id" | "title" | "slug" | "description" | "coverUrl" | "author" | "publishedAt">>
 >;
 
 export const PAGE_SIZE = 12;
@@ -30,6 +31,28 @@ export const PAGE_SIZE = 12;
 const clean = (value: string) => value.replaceAll("\0", "");
 const matches = (query: string) => ({ contains: clean(query), mode: "insensitive" }) as const;
 const pageOf = (page: number) => ({ skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE });
+
+const IDS = { select: { id: true }, orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }] };
+const STOCK = {
+  articles: { count: 12, ids: () => prisma.article.findMany(IDS) },
+  events: { count: 8, ids: () => prisma.event.findMany(IDS) },
+  projects: { count: 8, ids: () => prisma.project.findMany(IDS) },
+};
+const placeOf = cache(async (kind: keyof typeof STOCK) => new Map((await STOCK[kind].ids()).map(({ id }, i) => [id, i])));
+
+export async function withPhotos<T extends { id: string; coverUrl?: string | null; posterUrl?: string | null }>(
+  kind: keyof typeof STOCK,
+  items: T[],
+): Promise<WithPhoto<T>[]> {
+  const own = items.map(({ coverUrl, posterUrl }) => coverUrl || posterUrl);
+  const places = own.every(Boolean) ? null : await placeOf(kind);
+  return items.map((item, i) => ({
+    ...item,
+    photo: own[i] || `/photos/${kind}-${((places?.get(item.id) ?? 0) % STOCK[kind].count) + 1}`,
+  }));
+}
+const withPhoto = async <T extends { id: string }>(kind: keyof typeof STOCK, item: T | null) =>
+  item && (await withPhotos(kind, [item]))[0];
 
 export const getSettings = cache(async () =>
   withDefaults((await prisma.settings.findUnique({ where: { id: 1 } }))?.data as Partial<SiteSettings> | undefined),
@@ -64,15 +87,18 @@ export async function listArticles(filter: {
     prisma.article.findMany({ where, select: ARTICLE_CARD, orderBy: [...NEWEST], ...pageOf(filter.page) }),
     prisma.article.count({ where }),
   ]);
-  return { items, total };
+  return { items: await withPhotos("articles", items), total };
 }
 
-export const getArticle = cache((slug: string) =>
-  prisma.article.findFirst({ where: { ...PUBLISHED, slug: clean(slug) }, include: CATEGORY }),
+export const getArticle = cache(async (slug: string) =>
+  withPhoto(
+    "articles",
+    await prisma.article.findFirst({ where: { ...PUBLISHED, slug: clean(slug) }, include: CATEGORY }),
+  ),
 );
 
 export async function relatedArticles(article: Pick<Article, "id" | "categoryId" | "author">) {
-  return prisma.article.findMany({
+  const items = await prisma.article.findMany({
     where: {
       ...PUBLISHED,
       id: { not: article.id },
@@ -82,6 +108,7 @@ export async function relatedArticles(article: Pick<Article, "id" | "categoryId"
     orderBy: [...NEWEST],
     take: 3,
   });
+  return withPhotos("articles", items);
 }
 
 export const countByAuthor = (author: string) => prisma.article.count({ where: { ...PUBLISHED, author } });
@@ -141,21 +168,24 @@ export async function listEvents(filter: { past: boolean; category?: string; pag
     }),
     prisma.event.count({ where }),
   ]);
-  return { items, total };
+  return { items: await withPhotos("events", items), total };
 }
 
-export async function nextEvent(now: Date): Promise<WithCategory<Event> | null> {
+export async function nextEvent(now: Date): Promise<WithPhoto<WithCategory<Event>> | null> {
   const find = (startAt: Prisma.DateTimeFilter) =>
     prisma.event.findFirst({
       where: { ...PUBLISHED, startAt, ...eventDates(false, now) },
       include: CATEGORY,
       orderBy: { startAt: "asc" },
     });
-  return (await find({ gte: now })) ?? find({ lt: now });
+  return withPhoto("events", (await find({ gte: now })) ?? (await find({ lt: now })));
 }
 
-export const getEvent = cache((slug: string) =>
-  prisma.event.findFirst({ where: { ...PUBLISHED, slug: clean(slug) }, include: CATEGORY }),
+export const getEvent = cache(async (slug: string) =>
+  withPhoto(
+    "events",
+    await prisma.event.findFirst({ where: { ...PUBLISHED, slug: clean(slug) }, include: CATEGORY }),
+  ),
 );
 
 export async function listProjects(page: number) {
@@ -163,11 +193,11 @@ export async function listProjects(page: number) {
     prisma.project.findMany({ where: PUBLISHED, orderBy: [...NEWEST], ...pageOf(page) }),
     prisma.project.count({ where: PUBLISHED }),
   ]);
-  return { items, total };
+  return { items: await withPhotos("projects", items), total };
 }
 
-export const getProject = cache((slug: string) =>
-  prisma.project.findFirst({ where: { ...PUBLISHED, slug: clean(slug) } }),
+export const getProject = cache(async (slug: string) =>
+  withPhoto("projects", await prisma.project.findFirst({ where: { ...PUBLISHED, slug: clean(slug) } })),
 );
 
 export function listMembers(take?: number) {

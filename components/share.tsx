@@ -3,7 +3,7 @@ import { CopyButton } from "./copy-button";
 export function Share({ url, title }: { url: string; title: string }) {
   return (
     <div>
-      <h2 className="mb-2 font-semibold">Share</h2>
+      <h2 className="heading mb-3 text-lg">Share</h2>
       <div className="flex flex-wrap gap-2">
         <CopyButton text={url}>Copy link</CopyButton>
         <a

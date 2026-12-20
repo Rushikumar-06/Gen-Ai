@@ -27,51 +27,53 @@ export function CategoryEditor({
 
   return (
     <section>
-      <h2 className="heading mb-4 text-2xl">{title}</h2>
-      <ul>
-        {categories.map((category, i) => (
-          <li
-            key={category.id}
-            className="flex flex-wrap items-end justify-between gap-4 border-t py-4"
-          >
-            <CategoryFields
-              key={`${category.name}-${category.color}`}
-              category={category}
-              busy={pending}
-              submit="Save"
-              onSave={(values) => run(() => saveCategory({ id: category.id, kind, values }), "Category saved")}
-            />
-            <div className="flex items-center gap-4">
-              <MoveButtons
-                label={category.name}
-                index={i}
-                count={categories.length}
-                disabled={pending}
-                onMove={(to) => move(i, to)}
+      <h2 className="title mb-4 text-3xl">{title}</h2>
+      <div className="list">
+        <ul className="divide-y">
+          {categories.map((category, i) => (
+            <li
+              key={category.id}
+              className="flex flex-wrap items-end justify-between gap-4 px-5 py-4 sm:px-6"
+            >
+              <CategoryFields
+                key={`${category.name}-${category.color}`}
+                category={category}
+                busy={pending}
+                submit="Save"
+                onSave={(values) => run(() => saveCategory({ id: category.id, kind, values }), "Category saved")}
               />
-              <button
-                type="button"
-                disabled={pending}
-                className="text-button text-danger"
-                onClick={() => {
-                  if (confirm(`Delete “${category.name}”?`))
-                    run(() => deleteCategory(category.id), "Category deleted");
-                }}
-              >
-                Delete<span className="sr-only"> {category.name}</span>
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <div className="border-t pt-4">
-        <CategoryFields
-          key={categories.length}
-          category={{ id: "", name: "", color: "blue" }}
-          busy={pending}
-          submit="Add"
-          onSave={(values) => run(() => saveCategory({ id: null, kind, values }), "Category added")}
-        />
+              <div className="flex items-center gap-4">
+                <MoveButtons
+                  label={category.name}
+                  index={i}
+                  count={categories.length}
+                  disabled={pending}
+                  onMove={(to) => move(i, to)}
+                />
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="text-button text-danger"
+                  onClick={() => {
+                    if (confirm(`Delete “${category.name}”?`))
+                      run(() => deleteCategory(category.id), "Category deleted");
+                  }}
+                >
+                  Delete<span className="sr-only"> {category.name}</span>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="rounded-b-[0.8rem] border-t bg-sunken/50 px-5 py-5 sm:px-6">
+          <CategoryFields
+            key={categories.length}
+            category={{ id: "", name: "", color: "blue" }}
+            busy={pending}
+            submit="Add"
+            onSave={(values) => run(() => saveCategory({ id: null, kind, values }), "Category added")}
+          />
+        </div>
       </div>
     </section>
   );
@@ -115,7 +117,7 @@ function CategoryFields({
       </div>
       <div>
         <label htmlFor={`${id}-color`} className="mb-1.5 block font-semibold">
-          Color
+          Label color
         </label>
         <span className="flex items-center gap-2">
           <select
@@ -130,10 +132,10 @@ function CategoryFields({
               </option>
             ))}
           </select>
-          <span aria-hidden className="size-6 rounded-sm" style={{ background: colorOf(color).ground }} />
+          <span aria-hidden className="size-5 rounded-full" style={{ background: colorOf(color) }} />
         </span>
       </div>
-      <button className="button" disabled={busy || !name.trim() || (!!category.id && !changed)}>
+      <button className="button-quiet" disabled={busy || !name.trim() || (!!category.id && !changed)}>
         {submit}
       </button>
     </form>

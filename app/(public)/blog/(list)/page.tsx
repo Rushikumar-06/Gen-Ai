@@ -2,7 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { ArticleCards } from "@/components/article";
 import { Avatar } from "@/components/avatar";
-import { Empty, href, one, Page, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
+import { Empty, href, one, Page, PageIntro, pageNumber, Pagination, Path, Tabs } from "@/components/ui";
 import { getPageText, listArticles, listCategories, PAGE_SIZE } from "@/lib/queries";
 
 export const generateMetadata = () => getPageText("articles");
@@ -19,53 +19,59 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     listArticles({ query, category, author, page }),
   ]);
 
+  const search = (
+    <Form action="/blog" role="search" className="flex w-full gap-2 sm:w-auto">
+      {category && <input type="hidden" name="category" value={category} />}
+      {author && <input type="hidden" name="author" value={author} />}
+      <label htmlFor="q" className="sr-only">
+        Search articles
+      </label>
+      <input
+        key={query}
+        id="q"
+        name="q"
+        type="search"
+        defaultValue={query}
+        placeholder="Search articles"
+        className="input sm:w-60"
+      />
+      <button className="button-quiet">Search</button>
+    </Form>
+  );
+
   return (
     <Page>
-      <div className="flex flex-wrap items-end justify-between gap-x-10">
-        {author ? (
-          <header className="mb-8 flex items-center gap-5">
-            <Avatar name={author} size={72} />
-            <div>
-              <h1 className="title text-[clamp(2rem,4vw,3rem)] break-words">{author}</h1>
-              <p className="mt-1 text-muted">
-                {total} {total === 1 ? "article" : "articles"}.{" "}
-                <Link href="/blog" className="link">
-                  See everyone’s
-                </Link>
-              </p>
+      {author ? (
+        <header className="head">
+          <span aria-hidden className="mesh" />
+          <Path href="/blog" label="Articles" />
+          <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+            <div className="flex min-w-0 items-center gap-5">
+              <Avatar name={author} size={76} />
+              <div className="min-w-0">
+                <h1 className="title text-[clamp(2rem,4vw,3.25rem)] break-words">{author}</h1>
+                <p className="mt-1.5 text-muted">
+                  {total} {total === 1 ? "article" : "articles"}
+                </p>
+              </div>
             </div>
-          </header>
-        ) : (
-          <PageIntro title={text.title}>{text.description}</PageIntro>
-        )}
-        <Form action="/blog" role="search" className="mb-8 flex w-full gap-2 sm:w-auto">
-          {category && <input type="hidden" name="category" value={category} />}
-          {author && <input type="hidden" name="author" value={author} />}
-          <label htmlFor="q" className="sr-only">
-            Search articles
-          </label>
-          <input
-            key={query}
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={query}
-            placeholder="Search articles"
-            className="input sm:w-56"
-          />
-          <button className="button-quiet">Search</button>
-        </Form>
-      </div>
-      <div className="mb-9">
+            {search}
+          </div>
+        </header>
+      ) : (
+        <PageIntro title={text.title} tools={search}>
+          {text.description}
+        </PageIntro>
+      )}
+      <div className="mb-10">
         <Tabs
           label="Topics"
           items={[
             { href: href("/blog", { q: query, author }), label: "All", active: !category },
-            ...categories.map(({ slug, name, color }) => ({
+            ...categories.map(({ slug, name }) => ({
               href: href("/blog", { q: query, author, category: slug }),
               label: name,
               active: slug === category,
-              color,
             })),
           ]}
         />
@@ -76,9 +82,9 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         </p>
       )}
       {items.length > 0 ? (
-        <ArticleCards articles={items} />
+        <ArticleCards articles={items} lead={page === 1 && !query && !author && !category} />
       ) : (
-        <Empty>
+        <Empty icon="article">
           {query || category || author || page > 1 ? (
             <>
               No articles match.{" "}

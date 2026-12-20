@@ -34,10 +34,19 @@ function Bar() {
       url.search = new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString();
       start(url);
     };
+    const onMove = ({ target, clientX, clientY }: PointerEvent) => {
+      const box = (target as Element).closest?.<HTMLElement>(".panel, .list, .floating");
+      if (!box) return;
+      const { left, top } = box.getBoundingClientRect();
+      box.style.setProperty("--x", `${clientX - left}px`);
+      box.style.setProperty("--y", `${clientY - top}px`);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
     return () => {
       clearTimeout(timer);
+      document.removeEventListener("pointermove", onMove);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
     };

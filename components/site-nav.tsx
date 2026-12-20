@@ -16,7 +16,7 @@ function useActive() {
 function Count({ value, className }: { value?: number; className: string }) {
   if (!value) return null;
   return (
-    <span className={`rounded-md bg-coral px-1.5 text-xs leading-5 font-bold text-[#2b0d00] ${className}`}>
+    <span className={`rounded-full bg-primary px-1.5 text-center text-xs leading-5 min-w-5 font-semibold text-white ${className}`}>
       {value > 99 ? "99+" : value}
       <span className="sr-only"> new</span>
     </span>
@@ -52,12 +52,12 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
       <span ref={mark} aria-hidden className="nav-mark" />
       {groups.map(({ title, links }, i) => (
         <Fragment key={title ?? i}>
-          {title && <h2 className="nav-title mt-4 mb-1 px-3.5 text-[0.9375rem] text-navy-ink/75">{title}</h2>}
+          {title && <h2 className="nav-title mt-5 mb-1 px-3 text-sm text-muted">{title}</h2>}
           <ul className="grid gap-0.5">
             {links.map(({ href, label, count }) => (
               <li key={href + label}>
                 <Link href={href} className="nav-link" aria-current={active(href) ? "page" : undefined}>
-                  <Icon name={iconFor(href)} className="size-[1.375rem]" />
+                  <Icon name={iconFor(href)} className="size-5" />
                   <span className="max-w-full truncate">{label}</span>
                   <Count value={count} className="absolute top-1.5 right-2 wide:static wide:ml-auto" />
                 </Link>
@@ -86,7 +86,7 @@ export function CollapseMenu() {
         } catch {}
       }}
     >
-      <Icon name="collapse" className="size-[1.375rem]" />
+      <Icon name="collapse" className="size-5" />
       <span className="hidden wide:inline">Collapse menu</span>
       <span className="wide:hidden">Expand</span>
     </button>
@@ -107,13 +107,13 @@ export function BottomNav({ links, children }: { links: NavItem[]; children: Rea
       <nav aria-label="Main" className="bottombar">
         {tabs.map(({ href, label, count }) => (
           <Link key={href + label} href={href} className="tab relative" aria-current={active(href) ? "page" : undefined}>
-            <Icon name={iconFor(href)} className="size-[1.375rem]" />
+            <Icon name={iconFor(href)} className="size-5" />
             <span>{label}</span>
             <Count value={count} className="absolute top-0.5 left-1/2 ml-2" />
           </Link>
         ))}
         <button type="button" className="tab" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
-          <Icon name="menu" className="size-[1.375rem]" />
+          <Icon name="menu" className="size-5" />
           <span>More</span>
         </button>
       </nav>

@@ -12,7 +12,7 @@ export default async function PrivacyPage() {
   return (
     <Page>
       <PageIntro title="Privacy" />
-      <div className="max-w-[44rem]">
+      <div className="max-w-[46rem]">
         <Markdown>{privacy}</Markdown>
       </div>
     </Page>

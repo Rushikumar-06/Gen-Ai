@@ -3,7 +3,7 @@ import Link from "next/link";
 import { deleteContent } from "@/app/admin/actions";
 import { ActionButton } from "@/components/action-button";
 import { AdminTitle, SearchBox, StatusBadge } from "@/components/admin-ui";
-import { Icon } from "@/components/icon";
+import { Icon, iconFor } from "@/components/icon";
 import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
 import { ADMIN_PAGE_SIZE, listContent, parseKind } from "@/lib/admin";
 import { KIND_LABELS } from "@/lib/content";
@@ -45,7 +45,7 @@ export default async function ContentListPage({ params, searchParams }: PageProp
         <SearchBox action={path} query={query} label={`Search ${many.toLowerCase()}`} hidden={{ status }} />
       </div>
       {items.length === 0 && (
-        <Empty>
+        <Empty icon={iconFor(path)}>
           {query || status || page > 1 ? (
             <>
               Nothing matches.{" "}
@@ -58,9 +58,9 @@ export default async function ContentListPage({ params, searchParams }: PageProp
           )}
         </Empty>
       )}
-      <ul>
+      <ul className="list empty:hidden">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t py-3.5">
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 sm:px-6!">
             <div className="min-w-0">
               <h2 className="heading text-lg break-words">
                 <Link href={`${path}/${item.id}`} className="underline-offset-4 hover:underline">

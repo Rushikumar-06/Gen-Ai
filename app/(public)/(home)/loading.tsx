@@ -1,9 +1,1 @@
-import { HomeBones, Loading } from "@/components/skeleton";
-
-export default function HomeLoading() {
-  return (
-    <Loading>
-      <HomeBones />
-    </Loading>
-  );
-}
+export { HomeLoading as default } from "@/components/skeleton";

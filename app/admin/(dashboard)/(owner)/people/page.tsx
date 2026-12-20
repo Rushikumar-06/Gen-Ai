@@ -29,9 +29,9 @@ export default async function PeoplePage() {
         <div className="column">
           <section>
             <h2 className="sr-only">Accounts</h2>
-            <ul>
+            <ul className="list">
               {people.map((person) => (
-                <li key={person.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-4">
+                <li key={person.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:px-6!">
                   <Avatar name={person.name} size={44} />
                   <div className="min-w-60 flex-1">
                     <h3 className="heading text-lg break-words">{person.name}</h3>
@@ -59,9 +59,9 @@ export default async function PeoplePage() {
           {links.length > 0 && (
             <section>
               <h2 className="heading mb-3 text-xl">Unused links</h2>
-              <ul>
+              <ul className="list">
                 {links.map((link) => (
-                  <li key={link.id} className="flex flex-wrap items-center justify-between gap-x-5 border-t py-3">
+                  <li key={link.id} className="flex flex-wrap items-center justify-between gap-x-5 sm:px-6!">
                     <div className="min-w-0">
                       <p className="font-semibold break-all">{link.email}</p>
                       <p className="text-muted">

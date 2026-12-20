@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArticleCards } from "@/components/article";
-import { DeadlineCards, HomeRow, NextEvent, TeamRow } from "@/components/home";
+import { ArticleFeature } from "@/components/article";
+import { HomeSection, NextEvent, TeamRow } from "@/components/home";
 import { ProjectCards } from "@/components/project";
+import { Ribbon } from "@/components/ribbon";
 import { Empty, Page } from "@/components/ui";
-import type { HomeSection } from "@/lib/content";
+import { UpdateList } from "@/components/update";
+import type { HomeSection as SectionId } from "@/lib/content";
 import { getSettings, listArticles, listMembers, listProjects, nextDeadlines, nextEvent } from "@/lib/queries";
 
 const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -19,14 +21,14 @@ export default async function HomePage() {
     listMembers(6),
   ]);
 
-  const rows: Record<HomeSection, { href: string; content: React.ReactNode }> = {
+  const rows: Record<SectionId, { href: string; content: React.ReactNode }> = {
     articles: {
       href: "/blog",
-      content: articles.total > 0 && <ArticleCards articles={articles.items.slice(0, 4)} heading="h3" row />,
+      content: articles.total > 0 && <ArticleFeature articles={articles.items.slice(0, 4)} />,
     },
     deadlines: {
       href: "/updates",
-      content: deadlines.length > 0 && <DeadlineCards updates={deadlines} now={now} />,
+      content: deadlines.length > 0 && <UpdateList updates={deadlines} now={now} />,
     },
     projects: {
       href: "/projects",
@@ -39,10 +41,11 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <section className={`band ${showEvent ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]" : ""}`}>
+      <section className={`hero ${showEvent ? "hero-event" : ""}`}>
+        <Ribbon />
         <div className="ease-in">
-          <h1 className="title max-w-[15ch] text-[clamp(2.5rem,5vw,6rem)]">{settings.headline}</h1>
-          <p className="mt-5 max-w-xl text-lg text-white/85 2xl:text-xl" style={step(1)}>
+          <h1 className="title max-w-[13ch] text-[clamp(2.75rem,5.4vw,6.25rem)]">{settings.headline}</h1>
+          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted 2xl:text-xl" style={step(1)}>
             {settings.intro}
           </p>
           <div className="mt-8 flex flex-wrap gap-3" style={step(2)}>
@@ -59,7 +62,7 @@ export default async function HomePage() {
           </div>
         </div>
         {showEvent && (
-          <div className="ease-in max-lg:mt-10">
+          <div className="ease-in max-lg:mt-12">
             <div style={step(3)}>
               <NextEvent event={event} now={now} />
             </div>
@@ -67,14 +70,14 @@ export default async function HomePage() {
         )}
       </section>
       {visible.map(({ id, title }) => (
-        <HomeRow key={id} title={title} href={rows[id].href}>
+        <HomeSection key={id} title={title} href={rows[id].href} mesh={id === "deadlines"}>
           {rows[id].content}
-        </HomeRow>
+        </HomeSection>
       ))}
       {visible.length === 0 && (
-        <div className="mt-12">
-          <Empty>Articles, projects and deadlines will show up here as the club adds them.</Empty>
-        </div>
+        <section className="section">
+          <Empty icon="article">Articles, projects and deadlines will show up here as the club adds them.</Empty>
+        </section>
       )}
     </Page>
   );

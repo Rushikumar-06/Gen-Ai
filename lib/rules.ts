@@ -106,9 +106,3 @@ export const formatDateTime = format({
 });
 export const formatDay = format({ day: "numeric" });
 export const formatMonth = format({ month: "short" });
-
-export function hash(text: string) {
-  let value = 2166136261;
-  for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 16777619);
-  return value >>> 0;
-}

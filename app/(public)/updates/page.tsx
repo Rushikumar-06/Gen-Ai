@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Empty, href, one, Page, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { UpdateItem } from "@/components/update";
+import { UpdateList } from "@/components/update";
 import { getPageText, listCategories, listUpdates, PAGE_SIZE } from "@/lib/queries";
 
 export const generateMetadata = () => getPageText("updates");
@@ -19,43 +19,34 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/updates"
   return (
     <Page>
       <PageIntro title={text.title}>{text.description}</PageIntro>
-      <div className="mb-9">
+      <div className="mb-8">
         <Tabs
           label="Kinds of update"
           items={[
             { href: "/updates", label: "All", active: !category },
-            ...categories.map(({ slug, name, color }) => ({
+            ...categories.map(({ slug, name }) => ({
               href: href("/updates", { category: slug }),
               label: name,
               active: slug === category,
-              color,
             })),
           ]}
         />
       </div>
-      <div className="max-w-5xl">
+      <div className="grid gap-12">
         {featured.length > 0 && (
-          <section className="mb-12">
-            <h2 className="sr-only">Featured</h2>
-            <ul className="grid gap-4">
-              {featured.map((update) => (
-                <UpdateItem key={update.id} update={update} now={now} featured />
-              ))}
-            </ul>
+          <section>
+            <h2 className="title mb-5 text-3xl">Featured</h2>
+            <UpdateList updates={featured} now={now} full />
           </section>
         )}
         {items.length > 0 && (
           <section>
-            <h2 className="sr-only">Latest</h2>
-            <ul>
-              {items.map((update) => (
-                <UpdateItem key={update.id} update={update} now={now} />
-              ))}
-            </ul>
+            <h2 className={featured.length > 0 ? "title mb-5 text-3xl" : "sr-only"}>Latest</h2>
+            <UpdateList updates={items} now={now} full />
           </section>
         )}
         {!featured.length && !items.length && (
-          <Empty>
+          <Empty icon="update">
             {category || page > 1 ? (
               <>
                 Nothing here right now.{" "}
@@ -68,8 +59,8 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/updates"
             )}
           </Empty>
         )}
-        <Pagination path="/updates" params={{ category }} page={page} total={total} size={PAGE_SIZE} />
       </div>
+      <Pagination path="/updates" params={{ category }} page={page} total={total} size={PAGE_SIZE} />
     </Page>
   );
 }

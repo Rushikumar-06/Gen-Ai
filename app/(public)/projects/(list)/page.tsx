@@ -10,7 +10,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   return (
     <Page>
       <PageIntro title={text.title}>{text.description}</PageIntro>
-      {items.length > 0 ? <ProjectCards projects={items} /> : <Empty>No projects to show yet.</Empty>}
+      {items.length > 0 ? <ProjectCards projects={items} /> : <Empty icon="project">No projects to show yet.</Empty>}
       <Pagination path="/projects" params={{}} page={page} total={total} size={PAGE_SIZE} />
     </Page>
   );

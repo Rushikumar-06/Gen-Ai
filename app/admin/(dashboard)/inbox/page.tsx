@@ -39,11 +39,11 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
         <SearchBox action="/admin/inbox" query={query} label="Search messages" hidden={{ show: unread }} />
       </div>
       {messages.length === 0 && (
-        <Empty>{query ? "No messages match." : unread ? "You’ve read everything." : "No messages yet."}</Empty>
+        <Empty icon="mail">{query ? "No messages match." : unread ? "You’ve read everything." : "No messages yet."}</Empty>
       )}
-      <ul>
+      <ul className="list empty:hidden">
         {messages.map((message) => (
-          <li key={message.id} className="max-w-4xl border-t py-5">
+          <li key={message.id} className="py-5! sm:px-6!">
             <h2 className="heading flex flex-wrap items-center gap-3 text-lg">
               <span className="break-words">{message.name}</span>
               {!message.readAt && <Badge tone="hot">New</Badge>}
@@ -51,7 +51,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
             <p className="text-[0.9375rem] break-all text-muted">
               {message.email}, {formatDateTime(message.createdAt)}
             </p>
-            <p className="mt-3 break-words whitespace-pre-line">{message.body}</p>
+            <p className="mt-3 max-w-4xl break-words whitespace-pre-line">{message.body}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-5">
               <a
                 className="text-button text-accent"

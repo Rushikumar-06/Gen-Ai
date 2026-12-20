@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Article } from "@/generated/prisma/client";
-import type { ArticleCard, WithCategory } from "@/lib/queries";
+import type { ArticleCard, WithCategory, WithPhoto } from "@/lib/queries";
 import { formatDate, readingMinutes } from "@/lib/rules";
 import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { Markdown } from "./markdown";
-import { href, Tag } from "./ui";
+import { href, Path, Tag } from "./ui";
 
 export const authorHref = (author: string) => href("/blog", { author });
 
@@ -32,37 +32,43 @@ export function Byline({
   );
 }
 
+const CoveringLink = ({ article }: { article: ArticleCard }) => (
+  <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
+    <span className="draw">{article.title}</span>
+  </Link>
+);
+
 export function ArticleCards({
   articles,
   heading: Heading = "h2",
-  row = false,
+  lead = false,
 }: {
   articles: ArticleCard[];
   heading?: "h2" | "h3";
-  row?: boolean;
+  lead?: boolean;
 }) {
   return (
     <div className="cards-box">
-      <ul className={`cards rise ${row ? "cards-row" : ""}`}>
+      <ul className={`cards rise ${lead ? "cards-lead" : ""}`}>
         {articles.map((article, i) => (
           <li key={article.id} className="card group">
             <Cover
-              src={article.coverUrl}
-              color={article.category.color}
-              icon="article"
-              label={article.category.name}
+              src={article.photo}
               morph={article.id}
-              eager={!row && i < 2}
-              sizes="(min-width: 1800px) 24rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+              eager={i < 2}
+              sizes={
+                lead && i === 0
+                  ? "(min-width: 1200px) 50vw, 92vw"
+                  : "(min-width: 1800px) 26rem, (min-width: 1200px) 30vw, (min-width: 700px) 45vw, 92vw"
+              }
             />
-            <div className="flex flex-1 flex-col gap-2 p-5">
-              <Heading className="heading text-xl break-words">
-                <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
-                  <span className="draw">{article.title}</span>
-                </Link>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-5">
+              <Tag category={article.category} />
+              <Heading className="heading card-title break-words">
+                <CoveringLink article={article} />
               </Heading>
               <p className="line-clamp-2 text-muted">{article.description}</p>
-              <div className="mt-auto pt-3">
+              <div className="mt-auto pt-2.5">
                 <Byline article={article} />
               </div>
             </div>
@@ -73,30 +79,91 @@ export function ArticleCards({
   );
 }
 
-export function ArticleView({ article }: { article: WithCategory<Article> }) {
+export function ArticleFeature({ articles: [lead, ...rest] }: { articles: ArticleCard[] }) {
+  const alone = rest.length === 0;
+  return (
+    <div className={alone ? "" : "grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}>
+      <div className={`card group ${alone ? "gap-x-12 lg:flex-row lg:items-center" : ""}`}>
+        <Cover
+          src={lead.photo}
+          morph={lead.id}
+          sizes="(min-width: 1024px) 52vw, 92vw"
+          className={alone ? "lg:w-3/5" : ""}
+        />
+        <div className="flex min-w-0 flex-col gap-2 pt-6">
+          <Tag category={lead.category} />
+          <h3 className="title text-[clamp(1.625rem,2.5vw,2.5rem)] break-words">
+            <CoveringLink article={lead} />
+          </h3>
+          <p className="max-w-2xl text-muted">{lead.description}</p>
+          <div className="pt-2">
+            <Byline article={lead} />
+          </div>
+        </div>
+      </div>
+      {!alone && (
+        <ul className="rise">
+          {rest.map((article) => (
+            <li
+              key={article.id}
+              className="card group grid! grid-cols-[minmax(0,1fr)_6.5rem] gap-6 rounded-none border-t py-6 first:border-0 first:pt-0 sm:grid-cols-[minmax(0,1fr)_9rem]"
+            >
+              <div className="flex min-w-0 flex-col gap-1">
+                <Tag category={article.category} />
+                <h3 className="heading text-lg break-words sm:text-xl">
+                  <CoveringLink article={article} />
+                </h3>
+                <div className="pt-1.5">
+                  <Byline article={article} />
+                </div>
+              </div>
+              <Cover src={article.photo} morph={article.id} sizes="9rem" className="aspect-4/3 rounded-xl" />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function ArticleView({
+  article,
+  children,
+}: {
+  article: WithPhoto<WithCategory<Article>>;
+  children?: React.ReactNode;
+}) {
   return (
     <article>
-      <header className="max-w-[46rem]">
-        <Tag category={article.category} />
-        <h1 className="title mt-3 text-[clamp(2.25rem,5vw,3.5rem)] break-words">{article.title}</h1>
-        <p className="mt-4 text-xl text-muted">{article.description}</p>
-        <div className="mt-6">
+      <header className="head">
+        <span aria-hidden className="mesh" />
+        <Path href="/blog" label="Articles">
+          <Link href={href("/blog", { category: article.category.slug })} className="inline-flex min-h-11 items-center hover:underline">
+            <Tag category={article.category} />
+          </Link>
+        </Path>
+        <h1 className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{article.title}</h1>
+        <p className="mt-5 max-w-3xl text-xl text-muted">{article.description}</p>
+        <div className="mt-7">
           <Byline article={article}>
             <span className="text-muted">{readingMinutes(article.body)} min read</span>
           </Byline>
         </div>
       </header>
-      <Cover
-        src={article.coverUrl}
-        color={article.category.color}
-        icon="article"
-        morph={article.id}
-        eager
-        sizes="(min-width: 1024px) 48rem, 92vw"
-        className={`mt-8 rounded-2xl ${article.coverUrl ? "md:aspect-2/1" : "aspect-3/1"}`}
-      />
-      <div className="mt-10 max-w-[44rem]">
-        <Markdown>{article.body}</Markdown>
+      <div className="columns">
+        <div className="column">
+          <Cover
+            src={article.photo}
+            morph={article.id}
+            eager
+            sizes="(min-width: 1024px) 60vw, 92vw"
+            className="md:aspect-2/1"
+          />
+          <div className="max-w-[46rem]">
+            <Markdown>{article.body}</Markdown>
+          </div>
+        </div>
+        {children}
       </div>
     </article>
   );

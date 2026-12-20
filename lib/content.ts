@@ -23,16 +23,18 @@ export const CATEGORY_KIND_OF: Partial<Record<Kind, CategoryKind>> = {
 };
 
 export const COLORS = {
-  blue: { label: "Blue", ground: "#2b5cff", deep: "#1436b8", on: "#ffffff" },
-  green: { label: "Green", ground: "#0b7d5a", deep: "#064f43", on: "#ffffff" },
-  yellow: { label: "Yellow", ground: "#ffcb47", deep: "#f5a313", on: "#3a2600" },
-  orange: { label: "Orange", ground: "#ff9357", deep: "#f76b32", on: "#3d1200" },
-  red: { label: "Red", ground: "#d42c5c", deep: "#93133f", on: "#ffffff" },
-  gray: { label: "Gray", ground: "#4a5678", deep: "#262f50", on: "#ffffff" },
+  blue: { label: "Violet", light: "#533afd", dark: "#a99eff" },
+  green: { label: "Green", light: "#0b7350", dark: "#6fdcb0" },
+  yellow: { label: "Gold", light: "#855800", dark: "#f2c14e" },
+  orange: { label: "Orange", light: "#b23c06", dark: "#ffa782" },
+  red: { label: "Pink", light: "#c01f6a", dark: "#ff8fc0" },
+  gray: { label: "Gray", light: "#59637f", dark: "#a7b1d0" },
 };
-export type Color = keyof typeof COLORS;
 
-export const colorOf = (name: string) => COLORS[name as Color] ?? COLORS.gray;
+export function colorOf(name: string) {
+  const { light, dark } = COLORS[name as keyof typeof COLORS] ?? COLORS.gray;
+  return `light-dark(${light}, ${dark})`;
+}
 
 export const REG_STATUSES = {
   OPEN: "Open",
@@ -66,6 +68,8 @@ export type Field = {
   help?: string;
   options?: Record<string, string>;
   onlyFor?: RegMode[];
+  side?: boolean;
+  more?: boolean;
 };
 
 const slug: Field = {
@@ -73,6 +77,7 @@ const slug: Field = {
   label: "Page address",
   type: "text",
   help: "Leave empty to create it from the title. Changing it later breaks links people have shared.",
+  more: true,
 };
 
 export const FIELDS: Record<Kind, Field[]> = {
@@ -80,57 +85,57 @@ export const FIELDS: Record<Kind, Field[]> = {
     { name: "title", label: "Title", type: "text", required: true },
     { name: "description", label: "Short description", type: "textarea", required: true, help: "Shown on the article list and in search results." },
     { name: "body", label: "Article", type: "markdown", required: true },
-    { name: "categoryId", label: "Category", type: "category", required: true },
-    { name: "author", label: "Author", type: "text", required: true },
-    { name: "coverUrl", label: "Cover image", type: "image" },
+    { name: "categoryId", label: "Category", type: "category", required: true, side: true },
+    { name: "author", label: "Author", type: "text", required: true, side: true },
+    { name: "coverUrl", label: "Cover image", type: "image", side: true },
     slug,
   ],
   updates: [
     { name: "title", label: "Title", type: "text", required: true },
     { name: "description", label: "Short description", type: "textarea", required: true },
-    { name: "categoryId", label: "Category", type: "category", required: true },
+    { name: "categoryId", label: "Category", type: "category", required: true, side: true },
     { name: "source", label: "Source", type: "text", required: true, help: "Who published it, for example Devfolio or Kaggle." },
     { name: "externalUrl", label: "Link", type: "url", required: true },
-    { name: "deadline", label: "Deadline", type: "datetime", help: "India time. Leave empty if there isn't one." },
-    { name: "isFeatured", label: "Feature this at the top of the updates page", type: "checkbox" },
+    { name: "deadline", label: "Deadline", type: "datetime", help: "India time. Leave empty if there isn't one.", side: true },
+    { name: "isFeatured", label: "Feature this at the top of the updates page", type: "checkbox", side: true },
   ],
   events: [
     { name: "title", label: "Name", type: "text", required: true },
     { name: "description", label: "Description", type: "textarea", required: true },
-    { name: "categoryId", label: "Type", type: "category", required: true },
+    { name: "categoryId", label: "Type", type: "category", required: true, side: true },
     { name: "startAt", label: "Starts", type: "datetime", required: true, help: "India time." },
     { name: "endAt", label: "Ends", type: "datetime", help: "India time. If empty, the event moves to Past the day after it starts." },
     { name: "venue", label: "Venue or online link", type: "text", required: true },
-    { name: "eligibility", label: "Who can take part", type: "textarea" },
-    { name: "requirements", label: "What to bring or know", type: "textarea" },
-    { name: "regMode", label: "How people register", type: "select", required: true, options: REG_MODES },
-    { name: "regStatus", label: "Registration status", type: "select", required: true, options: REG_STATUSES, onlyFor: ["SITE", "LINK"] },
-    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed while registration is open.", onlyFor: ["LINK"] },
-    { name: "capacity", label: "Seats", type: "number", help: "Leave empty for no limit.", onlyFor: ["SITE"] },
-    { name: "waitlist", label: "Keep a waitlist when the seats are full", type: "checkbox", onlyFor: ["SITE"] },
-    { name: "regQuestion", label: "Extra question on the form", type: "text", help: "For example: Which team are you in?", onlyFor: ["SITE"] },
-    { name: "posterUrl", label: "Poster", type: "image" },
+    { name: "eligibility", label: "Who can take part", type: "textarea", more: true },
+    { name: "requirements", label: "What to bring or know", type: "textarea", more: true },
+    { name: "regMode", label: "How people register", type: "select", required: true, options: REG_MODES, side: true },
+    { name: "regStatus", label: "Registration status", type: "select", required: true, options: REG_STATUSES, onlyFor: ["SITE", "LINK"], side: true },
+    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed while registration is open.", onlyFor: ["LINK"], side: true },
+    { name: "capacity", label: "Seats", type: "number", help: "Leave empty for no limit.", onlyFor: ["SITE"], side: true },
+    { name: "waitlist", label: "Keep a waitlist when the seats are full", type: "checkbox", onlyFor: ["SITE"], side: true },
+    { name: "regQuestion", label: "Extra question on the form", type: "text", help: "For example: Which team are you in?", onlyFor: ["SITE"], more: true },
+    { name: "posterUrl", label: "Poster", type: "image", side: true },
     slug,
   ],
   projects: [
     { name: "title", label: "Name", type: "text", required: true },
     { name: "description", label: "Short description", type: "textarea", required: true },
-    { name: "builders", label: "Built by", type: "text", required: true, help: "Names separated by commas." },
+    { name: "builders", label: "Built by", type: "text", required: true, help: "Names separated by commas.", side: true },
     { name: "body", label: "Full write-up", type: "markdown" },
-    { name: "coverUrl", label: "Screenshot or photo", type: "image" },
-    { name: "demoUrl", label: "Live demo", type: "url" },
-    { name: "repoUrl", label: "Source code", type: "url" },
+    { name: "coverUrl", label: "Screenshot or photo", type: "image", side: true },
+    { name: "demoUrl", label: "Live demo", type: "url", side: true },
+    { name: "repoUrl", label: "Source code", type: "url", side: true },
     slug,
   ],
   members: [
     { name: "name", label: "Name", type: "text", required: true },
     { name: "role", label: "Role in the club", type: "text", required: true },
     { name: "bio", label: "Short bio", type: "textarea" },
-    { name: "photoUrl", label: "Photo", type: "image" },
+    { name: "photoUrl", label: "Photo", type: "image", side: true },
     { name: "linkedinUrl", label: "LinkedIn", type: "url" },
-    { name: "githubUrl", label: "GitHub", type: "url" },
-    { name: "websiteUrl", label: "Website", type: "url" },
-    { name: "position", label: "Order on the page", type: "number", help: "Lower numbers come first." },
+    { name: "githubUrl", label: "GitHub", type: "url", more: true },
+    { name: "websiteUrl", label: "Website", type: "url", more: true },
+    { name: "position", label: "Order on the page", type: "number", help: "Lower numbers come first.", side: true },
   ],
 };
 
@@ -216,17 +221,28 @@ export function withDefaults(saved: Partial<SiteSettings> | null | undefined): S
   return { ...merged, home: [...known, ...missing] };
 }
 
-export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[] = [
+export const SETTINGS_TABS = {
+  club: "Club",
+  home: "Home page",
+  pages: "Pages",
+  menu: "Menu",
+  contact: "Contact",
+};
+export type SettingsTab = keyof typeof SETTINGS_TABS;
+
+export const SETTINGS_FIELDS: { tab: SettingsTab; title: string; help?: string; fields: Field[] }[] = [
   {
+    tab: "club",
     title: "Club",
     fields: [
       { name: "name", label: "Club name", type: "text", required: true },
       { name: "description", label: "Description for search results", type: "textarea", required: true },
       { name: "logoUrl", label: "Logo", type: "image", help: "Without one, the site shows the club name." },
-      { name: "shareImageUrl", label: "Share image", type: "image", help: "Shown when a page without its own image is shared. 1200 by 630 works best." },
+      { name: "shareImageUrl", label: "Share image", type: "image", help: "Shown when a page without its own image is shared. 1200 by 630 works best. Without one, it shows your headline." },
     ],
   },
   {
+    tab: "home",
     title: "Top of the home page",
     fields: [
       { name: "headline", label: "Headline", type: "text", required: true },
@@ -239,6 +255,7 @@ export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[
     ],
   },
   {
+    tab: "home",
     title: "Announcement bar",
     fields: [
       { name: "announcementOn", label: "Show the announcement at the top of every page", type: "checkbox" },
@@ -247,6 +264,7 @@ export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[
     ],
   },
   {
+    tab: "pages",
     title: "Pages",
     help: "Each line sits under the page’s title and shows in search results. Titles come from the menu below.",
     fields: [
@@ -260,6 +278,7 @@ export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[
     ],
   },
   {
+    tab: "contact",
     title: "Contact and footer",
     fields: [
       { name: "footerText", label: "Footer text", type: "text" },

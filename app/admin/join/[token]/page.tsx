@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createHash } from "node:crypto";
+import { Gate } from "@/components/gate";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/queries";
 import { JoinForm } from "./join-form";
@@ -15,10 +16,10 @@ export default async function JoinPage({ params }: PageProps<"/admin/join/[token
   ]);
   const works = link && !link.usedAt && link.expiresAt > new Date();
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-16">
+    <Gate>
       {works ? (
         <>
-          <h1 className="title text-4xl">{link.adminId ? "Set a new password" : `Join ${settings.name}`}</h1>
+          <h1 className="title text-5xl">{link.adminId ? "Set a new password" : `Join ${settings.name}`}</h1>
           <p className="mt-3 text-lg text-muted">
             {link.name}, you’ll sign in as <span className="font-semibold break-all text-ink">{link.email}</span>.
           </p>
@@ -26,7 +27,7 @@ export default async function JoinPage({ params }: PageProps<"/admin/join/[token
         </>
       ) : (
         <>
-          <h1 className="title text-4xl">This link doesn’t work any more</h1>
+          <h1 className="title text-5xl">This link doesn’t work any more</h1>
           <p className="mt-3 text-lg text-muted">It expired or was already used. Ask an owner for a new one.</p>
           <p className="mt-6">
             <Link className="button" href="/admin/login">
@@ -35,6 +36,6 @@ export default async function JoinPage({ params }: PageProps<"/admin/join/[token
           </p>
         </>
       )}
-    </main>
+    </Gate>
   );
 }

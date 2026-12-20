@@ -1,20 +1,20 @@
 import Link from "next/link";
-import { paint } from "@/components/cover";
+import { AdminTitle } from "@/components/admin-ui";
 import { DateTile } from "@/components/event";
 import { Icon, iconFor, type IconName } from "@/components/icon";
 import { countContent, requireAdmin } from "@/lib/admin";
-import { KIND_LABELS, KINDS, type Color } from "@/lib/content";
+import { KIND_LABELS, KINDS } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { listEvents } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
 
-const ACTIONS: { href: string; label: string; icon: IconName; color: Color }[] = [
-  { href: "/admin/articles/new", label: "Write an article", icon: "article", color: "blue" },
-  { href: "/admin/events/new", label: "Add an event", icon: "calendar", color: "orange" },
-  { href: "/admin/updates/new", label: "Post an update", icon: "update", color: "green" },
+const ACTIONS: { href: string; label: string; note: string; icon: IconName }[] = [
+  { href: "/admin/articles/new", label: "Write an article", note: "A tutorial, write-up or notes", icon: "article" },
+  { href: "/admin/events/new", label: "Add an event", note: "With registration if you need it", icon: "calendar" },
+  { href: "/admin/updates/new", label: "Post an update", note: "A hackathon, deadline or news", icon: "update" },
 ];
 
-const ROW = "group flex min-h-14 items-center gap-3.5 rounded-lg px-3 py-2 transition-colors hover:bg-sunken";
+const ROW = "group flex min-h-13 items-center gap-3.5 rounded-lg px-3 py-2 transition-colors hover:bg-sunken";
 
 export default async function DashboardPage() {
   const admin = await requireAdmin();
@@ -44,21 +44,27 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="title text-[clamp(1.75rem,4vw,2.5rem)] break-words">Hello, {admin.name.split(" ")[0]}</h1>
-      <ul className="ease-in mt-7 grid gap-4 sm:grid-cols-3">
-        {ACTIONS.map(({ href, label, icon, color }, i) => (
-          <li key={href} style={{ ...paint(color), "--i": i } as React.CSSProperties}>
+      <AdminTitle title={`Hello, ${admin.name.split(" ")[0]}`} note="What would you like to do?" mesh />
+      <ul className="ease-in grid gap-5 sm:grid-cols-3">
+        {ACTIONS.map(({ href, label, note, icon }, i) => (
+          <li key={href} style={{ "--i": i } as React.CSSProperties}>
             <Link
               href={href}
-              className="group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl bg-linear-135 from-(--ground) to-(--deep) p-5 text-(--on) transition-shadow hover:shadow-(--lift) sm:min-h-36 sm:flex-col sm:items-start sm:justify-between sm:p-6"
+              className="panel group flex h-full items-center gap-5 sm:flex-col sm:items-start sm:gap-8"
             >
-              <Icon name={icon} className="size-8 transition-transform group-hover:scale-110" />
-              <span className="title text-xl sm:text-2xl">{label}</span>
+              <span className="flex w-full items-center justify-between text-accent max-sm:w-auto">
+                <Icon name={icon} className="size-8" />
+                <Icon name="next" className="size-5 transition-transform group-hover:translate-x-1 max-sm:hidden" />
+              </span>
+              <span>
+                <span className="heading block text-xl">{label}</span>
+                <span className="mt-0.5 block text-muted">{note}</span>
+              </span>
             </Link>
           </li>
         ))}
       </ul>
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="mt-6 grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
         <section className="panel">
           <h2 className="heading mb-2 text-xl">Needs attention</h2>
           {waiting.length === 0 && (
@@ -71,7 +77,7 @@ export default async function DashboardPage() {
             {waiting.map(({ href, icon, text, action }) => (
               <li key={href}>
                 <Link href={href} className={ROW}>
-                  <Icon name={icon} className="size-6 text-hot" />
+                  <Icon name={icon} className="size-5 text-hot" />
                   <span className="min-w-0 flex-1 font-semibold">{text}</span>
                   <span className="font-semibold text-accent underline-offset-4 group-hover:underline">{action}</span>
                 </Link>
@@ -106,7 +112,9 @@ export default async function DashboardPage() {
               const count = going.find(({ eventId }) => eventId === event.id)?._count ?? 0;
               return (
                 <li key={event.id} className="flex gap-4">
-                  <DateTile date={event.startAt} className="h-18 w-16 bg-accent-soft text-accent" />
+                  <span className="w-14 shrink-0">
+                    <DateTile date={event.startAt} small />
+                  </span>
                   <div className="min-w-0">
                     <h3 className="font-semibold break-words">
                       <Link href={`/admin/events/${event.id}`} className="underline-offset-4 hover:underline">
