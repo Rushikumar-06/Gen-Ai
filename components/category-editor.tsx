@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteCategory, orderCategories, saveCategory, type ActionResult } from "@/app/admin/actions";
-import { colorClass, COLORS, type CategoryKind } from "@/lib/content";
+import { colorOf, COLORS, type CategoryKind } from "@/lib/content";
 import { MoveButtons } from "./move-buttons";
 
 type Category = { id: string; name: string; color: string };
@@ -144,7 +144,7 @@ function CategoryFields({
               </option>
             ))}
           </select>
-          <span aria-hidden className={`size-6 rounded-sm ${colorClass(color)}`} />
+          <span aria-hidden className="size-6 rounded-sm" style={{ background: colorOf(color).ground }} />
         </span>
       </div>
       <button className="button" disabled={busy || !name.trim() || (!!category.id && !changed)}>

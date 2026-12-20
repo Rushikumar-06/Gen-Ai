@@ -1,77 +1,60 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/generated/prisma/client";
-import type { WithCategory } from "@/lib/queries";
-import { formatDate } from "@/lib/rules";
+import type { ArticleCard, WithCategory } from "@/lib/queries";
+import { formatDate, readingMinutes } from "@/lib/rules";
+import { Avatar } from "./avatar";
+import { Cover } from "./cover";
 import { Markdown } from "./markdown";
-import { Tag } from "./ui";
+import { href, Tag } from "./ui";
 
-type Card = WithCategory<
-  Pick<Article, "id" | "title" | "slug" | "description" | "coverUrl" | "author" | "publishedAt">
->;
+export const authorHref = (author: string) => href("/blog", { author });
 
-const SHADES = ["bg-sky", "bg-peach", "bg-mint", "bg-yellow", "bg-lilac", "bg-pink"];
-
-function TokenCover({ title }: { title: string }) {
-  const words = title.split(/\s+/).slice(0, 9);
+export function Byline({
+  article,
+  children,
+}: {
+  article: Pick<Article, "author" | "publishedAt">;
+  children?: React.ReactNode;
+}) {
   return (
-    <div aria-hidden className="flex h-full flex-wrap content-center bg-surface p-5">
-      {words.map((word, i) => (
-        <span
-          key={i}
-          className={`h-7 ${SHADES[(i + title.length) % SHADES.length]}`}
-          style={{ width: `${Math.min(word.length, 12) * 0.8 + 0.6}rem` }}
-        />
-      ))}
+    <div className="relative z-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]">
+      <Link href={authorHref(article.author)} className="group/by flex items-center gap-2.5 font-semibold">
+        <Avatar name={article.author} size={28} />
+        <span className="underline-offset-4 group-hover/by:underline">{article.author}</span>
+      </Link>
+      {article.publishedAt && (
+        <time dateTime={article.publishedAt.toISOString()} className="text-muted">
+          {formatDate(article.publishedAt)}
+        </time>
+      )}
+      {children}
     </div>
   );
 }
 
-function Byline({ article }: { article: Pick<Article, "author" | "publishedAt"> }) {
+export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: ArticleCard[]; heading?: "h2" | "h3" }) {
   return (
-    <p className="text-muted">
-      By {article.author}
-      {article.publishedAt && (
-        <>
-          {", "}
-          <time dateTime={article.publishedAt.toISOString()}>{formatDate(article.publishedAt)}</time>
-        </>
-      )}
-    </p>
-  );
-}
-
-export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: Card[]; heading?: "h2" | "h3" }) {
-  return (
-    <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-      {articles.map((article) => (
+    <ul className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {articles.map((article, i) => (
         <li key={article.id} className="group relative flex flex-col gap-3">
-          <div className="relative aspect-[8/5] overflow-hidden rounded-md">
-            {article.coverUrl ? (
-              <Image
-                src={article.coverUrl}
-                alt=""
-                fill
-                sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 92vw"
-                className="object-cover"
-              />
-            ) : (
-              <TokenCover title={article.title} />
-            )}
-          </div>
-          <div>
-            <Tag category={article.category} />
-          </div>
-          <Heading className="text-xl leading-snug font-bold">
-            <Link
-              href={`/blog/${article.slug}`}
-              className="decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0"
-            >
-              {article.title}
+          <Cover
+            src={article.coverUrl}
+            seed={article.slug}
+            color={article.category.color}
+            morph={article.id}
+            eager={i < 2}
+            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 45vw, 92vw"
+          />
+          <Tag category={article.category} />
+          <Heading className="heading text-[1.375rem]">
+            <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
+              <span className="draw">{article.title}</span>
             </Link>
           </Heading>
           <p className="line-clamp-3 text-muted">{article.description}</p>
-          <Byline article={article} />
+          <div className="mt-auto pt-1">
+            <Byline article={article} />
+          </div>
         </li>
       ))}
     </ul>
@@ -80,28 +63,27 @@ export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: C
 
 export function ArticleView({ article }: { article: WithCategory<Article> }) {
   return (
-    <article className="mx-auto w-full max-w-[46rem] px-5 pt-10 sm:px-8 sm:pt-16">
-      <Tag category={article.category} />
-      <h1 className="mt-4 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
-        {article.title}
-      </h1>
-      <p className="mt-5 text-xl text-muted">{article.description}</p>
-      <div className="mt-5">
-        <Byline article={article} />
-      </div>
-      {article.coverUrl && (
-        <div className="relative mt-8 aspect-[8/5] overflow-hidden rounded-md">
-          <Image
-            src={article.coverUrl}
-            alt=""
-            fill
-            preload
-            sizes="(min-width: 768px) 42rem, 92vw"
-            className="object-cover"
-          />
+    <article>
+      <header className="max-w-[46rem]">
+        <Tag category={article.category} />
+        <h1 className="title mt-3 text-[clamp(2.25rem,5vw,3.5rem)] break-words">{article.title}</h1>
+        <p className="mt-4 text-xl text-muted">{article.description}</p>
+        <div className="mt-6">
+          <Byline article={article}>
+            <span className="text-muted">{readingMinutes(article.body)} min read</span>
+          </Byline>
         </div>
-      )}
-      <div className="mt-10">
+      </header>
+      <Cover
+        src={article.coverUrl}
+        seed={article.slug}
+        color={article.category.color}
+        morph={article.id}
+        eager
+        sizes="(min-width: 1024px) 48rem, 92vw"
+        className="mt-8 md:aspect-2/1"
+      />
+      <div className="mt-10 max-w-[44rem]">
         <Markdown>{article.body}</Markdown>
       </div>
     </article>

@@ -1,127 +1,124 @@
 import Link from "next/link";
-import { ArticleGrid } from "@/components/article";
-import { DateBlock } from "@/components/event";
-import { Deadline } from "@/components/update";
-import { getSettings, listArticles, listEvents, nextDeadlines } from "@/lib/queries";
-import { formatDateTime } from "@/lib/rules";
+import { Feed } from "@/components/feed";
+import { Generator } from "@/components/generator";
+import { DeadlineList, NextEvent, TeamList, TopicList } from "@/components/home";
+import { Empty, href, one, Page, Tabs } from "@/components/ui";
+import type { HomeSection } from "@/lib/content";
+import {
+  FEED_KINDS,
+  getSettings,
+  listFeed,
+  listMembers,
+  listTopics,
+  nextDeadlines,
+  nextEvent,
+  type FeedKind,
+} from "@/lib/queries";
 
-export const dynamic = "force-dynamic";
-
-const SHADES = ["bg-sky", "bg-peach", "bg-mint", "bg-yellow", "bg-lilac", "bg-pink"];
-
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
+  const show = (Object.keys(FEED_KINDS) as FeedKind[]).find((kind) => kind === one(params.show));
+  const cursor = Number(one(params.before)) || 0;
+  const before = cursor > 0 && cursor < 8.64e15 ? new Date(cursor) : undefined;
   const now = new Date();
-  const [settings, events, deadlines, articles] = await Promise.all([
+  const [settings, feed, event, deadlines, topics, members] = await Promise.all([
     getSettings(),
-    listEvents({ past: false, page: 1, now }),
+    listFeed({ show, before }),
+    nextEvent(now),
     nextDeadlines(now),
-    listArticles({ query: "", page: 1 }),
+    listTopics(),
+    listMembers(6),
   ]);
-  const next = events.items[0];
 
-  return (
-    <div className="shell">
-      <section className="grid gap-x-12 gap-y-10 pt-10 sm:pt-16 lg:grid-cols-12">
-        <h1 className="text-[clamp(2.9rem,9.2vw,7.25rem)] leading-[1.32] font-extrabold tracking-[-0.035em] lg:col-span-12">
-          {settings.headline.split(/(?= )/).map((word, i) => (
-            <span
-              key={i}
-              className={`token ${SHADES[i % SHADES.length]}`}
-              style={{ "--i": i } as React.CSSProperties}
-            >
-              {word}
-            </span>
-          ))}
-        </h1>
-        <div className="lg:col-span-5">
-          <p className="text-xl leading-relaxed">{settings.intro}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            {settings.primaryLabel && (
-              <Link className="button" href={settings.primaryHref}>
-                {settings.primaryLabel}
-              </Link>
-            )}
-            {settings.secondaryLabel && (
-              <Link className="button-quiet" href={settings.secondaryHref}>
-                {settings.secondaryLabel}
-              </Link>
-            )}
-          </div>
-        </div>
-        <div className="rounded-md bg-ink p-6 text-white sm:p-8 lg:col-span-7">
-          <h2 className="text-lg font-semibold">
-            {next && next.startAt <= now ? "Happening now" : "Next event"}
-          </h2>
-          {next ? (
-            <div className="mt-5 flex gap-5 sm:gap-7">
-              <DateBlock date={next.startAt} className="bg-yellow text-ink" />
-              <div className="min-w-0">
-                <h3 className="text-2xl leading-tight font-bold sm:text-3xl">
-                  <Link
-                    href={`/events/${next.slug}`}
-                    className="underline decoration-2 underline-offset-4 outline-white hover:bg-white hover:text-ink"
-                  >
-                    {next.title}
-                  </Link>
-                </h3>
-                <p className="mt-3">{formatDateTime(next.startAt)}</p>
-                <p className="mt-3 line-clamp-2">{next.description}</p>
-              </div>
-            </div>
+  const content: Record<HomeSection, React.ReactNode> = {
+    latest: (
+      <>
+        <Tabs
+          label="Show"
+          items={[
+            { href: "/", label: "Everything", active: !show },
+            ...Object.entries(FEED_KINDS).map(([kind, label]) => ({
+              href: href("/", { show: kind }),
+              label,
+              active: kind === show,
+            })),
+          ]}
+        />
+        <div className="mt-6">
+          {feed.entries.length > 0 ? (
+            <Feed entries={feed.entries} now={now} />
           ) : (
-            <p className="mt-4 text-xl">
-              Nothing is scheduled yet.{" "}
-              <Link href="/events?tab=past" className="underline underline-offset-4 outline-white">
-                Look at past events
-              </Link>
-            </p>
+            <Empty>{before ? "You’ve reached the end." : "Nothing here yet. New posts will show up here."}</Empty>
           )}
         </div>
-      </section>
-
-      {deadlines.length > 0 && (
-        <section className="mt-20">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="text-3xl font-extrabold tracking-tight">Deadlines coming up</h2>
-            <Link className="link" href="/updates">
-              All updates
+        <div className="flex flex-wrap gap-3 border-t pt-6 empty:hidden">
+          {before && (
+            <Link className="button-quiet" href={href("/", { show })}>
+              Back to the newest
             </Link>
+          )}
+          {feed.next && (
+            <Link className="button-quiet" href={href("/", { show, before: feed.next })}>
+              Older posts
+            </Link>
+          )}
+        </div>
+      </>
+    ),
+    event: event && <NextEvent event={event} now={now} />,
+    deadlines: deadlines.length > 0 && <DeadlineList updates={deadlines} now={now} />,
+    topics: topics.length > 0 && <TopicList topics={topics} />,
+    team: members.length > 0 && <TeamList members={members} />,
+  };
+
+  const sections = settings.home
+    .map((section, order) => ({ ...section, order }))
+    .filter(({ id, visible }) => visible && content[id]);
+  const render = ({ id, title, order }: (typeof sections)[number]) => (
+    <section key={id} style={{ order }}>
+      <h2 className="heading mb-4 text-xl">{title}</h2>
+      {content[id]}
+    </section>
+  );
+  const main = sections.filter(({ id }) => id === "latest");
+  const side = sections.filter(({ id }) => id !== "latest");
+
+  return (
+    <Page>
+      {!before && (
+        <section className="mb-12 grid items-stretch gap-x-10 gap-y-8 lg:mb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="lg:py-4">
+            <h1 className="title stream text-[clamp(2.5rem,5.4vw,4.5rem)]">
+              {settings.headline.split(/(?<= )/).map((word, i) => (
+                <span key={i} style={{ "--i": i } as React.CSSProperties}>
+                  {word}
+                </span>
+              ))}
+              <i aria-hidden className="caret" />
+            </h1>
+            <p className="mt-5 max-w-xl text-lg text-muted">{settings.intro}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {settings.primaryLabel && (
+                <Link className="button" href={settings.primaryHref}>
+                  {settings.primaryLabel}
+                </Link>
+              )}
+              {settings.secondaryLabel && (
+                <Link className="button-quiet" href={settings.secondaryHref}>
+                  {settings.secondaryLabel}
+                </Link>
+              )}
+            </div>
           </div>
-          <ul className="mt-6">
-            {deadlines.map((update) => (
-              <li
-                key={update.id}
-                className="grid gap-2 border-t border-line py-5 md:grid-cols-[1fr_24rem] md:gap-8"
-              >
-                <h3 className="text-lg font-bold">
-                  <a
-                    href={update.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline decoration-2 underline-offset-4 hover:bg-yellow"
-                  >
-                    {update.title}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </h3>
-                <Deadline deadline={update.deadline} now={now} />
-              </li>
-            ))}
-          </ul>
+          <Generator className="min-h-60 lg:min-h-[21rem]" />
         </section>
       )}
-
-      {articles.items.length > 0 && (
-        <section className="mt-20">
-          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="text-3xl font-extrabold tracking-tight">Latest articles</h2>
-            <Link className="link" href="/blog">
-              All articles
-            </Link>
-          </div>
-          <ArticleGrid articles={articles.items.slice(0, 3)} heading="h3" />
-        </section>
-      )}
-    </div>
+      <div className={main.length && side.length ? "columns" : "grid gap-12"}>
+        {main.length > 0 && <div className="column">{main.map(render)}</div>}
+        {side.length > 0 && (
+          <div className={main.length ? "column" : "grid gap-12 sm:grid-cols-2"}>{side.map(render)}</div>
+        )}
+      </div>
+    </Page>
   );
 }

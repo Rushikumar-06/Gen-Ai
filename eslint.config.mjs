@@ -5,6 +5,6 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  { files: ["components/markdown.tsx"], rules: { "@next/next/no-img-element": "off" } },
+  { files: ["components/markdown.tsx", "components/cover.tsx", "app/og/**"], rules: { "@next/next/no-img-element": "off" } },
   globalIgnores([".next/**", "out/**", "build/**", "generated/**", "next-env.d.ts"]),
 ]);

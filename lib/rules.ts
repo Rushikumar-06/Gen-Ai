@@ -52,6 +52,14 @@ export function deadlineState(deadline: Date | null, now: Date) {
   return left <= CLOSING_SOON_DAYS * DAY ? "soon" : "later";
 }
 
+export function daysUntil(date: Date, now: Date) {
+  return Math.round((startOfClubDay(date).getTime() - startOfClubDay(now).getTime()) / DAY);
+}
+
+export const readingMinutes = (text: string) => Math.max(1, Math.round(text.split(/\s+/).length / 220));
+
+export const isLink = (value: string) => /^https?:\/\/\S+$/.test(value);
+
 export function slugify(title: string) {
   return title
     .normalize("NFKD")
@@ -85,6 +93,8 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 };
 
 export const formatDate = format({ day: "numeric", month: "short", year: "numeric" });
+export const formatTime = format({ hour: "numeric", minute: "2-digit" });
+export const formatWeekday = format({ weekday: "long", day: "numeric", month: "long" });
 export const formatDateTime = format({
   weekday: "short",
   day: "numeric",

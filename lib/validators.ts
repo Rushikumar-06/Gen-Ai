@@ -91,6 +91,13 @@ export const schemas = {
       regMode: choice(REG_MODES),
       regStatus: choice(REG_STATUSES),
       registrationUrl: optionalLink,
+      capacity: z
+        .string()
+        .trim()
+        .regex(/^([1-9]\d{0,4})?$/, "Enter a whole number from 1 to 99999, or leave this empty.")
+        .transform((value) => (value ? Number(value) : null)),
+      waitlist: z.boolean(),
+      regQuestion: optional(200),
       posterUrl: image,
       slug,
     })
@@ -164,6 +171,11 @@ export const settingsSchema = z
     announcementOn: z.boolean(),
     announcementText: text(160),
     announcementHref: address,
+    articlesIntro: text(300),
+    updatesIntro: text(300),
+    eventsIntro: text(300),
+    projectsIntro: text(300),
+    contactIntro: text(300),
     about: text(50_000),
     privacy: text(50_000),
     footerText: text(300),
@@ -208,6 +220,42 @@ export const settingsSchema = z
 export const categorySchema = z.object({
   name: required("Name", 40),
   color: choice(COLORS),
+});
+
+const email = z
+  .string("Email is required.")
+  .trim()
+  .toLowerCase()
+  .max(200, "Keep this under 200 characters.")
+  .pipe(z.email("Enter a full email address."));
+
+export const registrationSchema = (question: string | null) =>
+  z.object({
+    name: required("Name", 100),
+    email,
+    phone: optional(20).refine(
+      (value) => value === null || /^\+?[\d\s()-]{7,20}$/.test(value),
+      "Enter a phone number, or leave this empty.",
+    ),
+    course: optional(100),
+    answer: question ? required("An answer", 500) : z.any().transform(() => null),
+  });
+
+export const messageSchema = z.object({
+  name: required("Name", 100),
+  email,
+  body: required("Message", 4000),
+});
+
+export const passwordSchema = z
+  .string()
+  .min(12, "Use at least 12 characters.")
+  .refine((value) => new TextEncoder().encode(value).length <= 72, "Use a shorter password.");
+
+export const inviteSchema = z.object({
+  name: required("Name", 100),
+  email,
+  role: z.enum(["OWNER", "EDITOR"], "Choose a role."),
 });
 
 export const loginSchema = z.object({

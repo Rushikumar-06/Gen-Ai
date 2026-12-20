@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { colorClass } from "@/lib/content";
+import { ViewTransition } from "react";
+import { colorOf } from "@/lib/content";
 
 export const one = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
@@ -14,9 +15,20 @@ export function href(path: string, params: Record<string, string | number | unde
   return query.size ? `${path}?${query}` : path;
 }
 
+export function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <ViewTransition enter="page" exit="page" default="none">
+      <div>{children}</div>
+    </ViewTransition>
+  );
+}
+
 export function Tag({ category }: { category: { name: string; color: string } }) {
   return (
-    <span className={`px-1.5 py-0.5 text-sm font-semibold ${colorClass(category.color)}`}>{category.name}</span>
+    <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold">
+      <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: colorOf(category.color).ground }} />
+      {category.name}
+    </span>
   );
 }
 
@@ -25,23 +37,22 @@ export function Tabs({
   items,
 }: {
   label: string;
-  items: { href: string; label: string; active: boolean; tint?: string }[];
+  items: { href: string; label: string; active: boolean; color?: string }[];
 }) {
   return (
-    <nav aria-label={label} className="-mx-1 flex flex-wrap">
+    <nav aria-label={label} className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
       {items.map((item) => (
         <Link
-          key={item.label}
+          key={item.href}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           scroll={false}
-          className="group flex min-h-11 items-center px-1 font-semibold"
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-4 font-semibold transition-colors ${item.active ? "bg-ink text-bg" : "bg-sunken hover:bg-line"}`}
         >
-          <span
-            className={`px-2 py-1 ${item.active ? (item.tint ?? "bg-yellow") : "text-muted group-hover:bg-surface group-hover:text-ink"}`}
-          >
-            {item.label}
-          </span>
+          {item.color && (
+            <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: colorOf(item.color).ground }} />
+          )}
+          {item.label}
         </Link>
       ))}
     </nav>
@@ -82,15 +93,24 @@ export function Pagination({
   );
 }
 
-export function PageIntro({ title, children }: { title: string; children: React.ReactNode }) {
+export function PageIntro({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="pt-10 pb-8 sm:pt-16">
-      <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted">{children}</p>
-    </div>
+    <header className="mb-8">
+      <h1 className="title text-[clamp(2.25rem,5vw,3.5rem)]">{title}</h1>
+      {children && <p className="mt-3 max-w-2xl text-lg text-muted">{children}</p>}
+    </header>
   );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="bg-surface px-6 py-10 text-lg">{children}</p>;
+  return <p className="panel text-lg">{children}</p>;
+}
+
+export function JsonLd({ data }: { data: Record<string, unknown> }) {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+    />
+  );
 }

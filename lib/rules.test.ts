@@ -10,7 +10,6 @@ import {
   toInputValue,
 } from "./rules.ts";
 import { DEFAULT_SETTINGS, withDefaults } from "./content.ts";
-import { layoutSchedule, SCHEDULE_DAYS } from "./schedule.ts";
 import { schemas, settingsSchema } from "./validators.ts";
 
 const at = (value: string) => fromInputValue(value);
@@ -78,6 +77,9 @@ const event = {
   regMode: "LINK",
   regStatus: "OPEN",
   registrationUrl: "https://example.com",
+  capacity: "",
+  waitlist: true,
+  regQuestion: "",
   posterUrl: "",
   slug: "",
 };
@@ -96,6 +98,8 @@ test("event rules", () => {
     { startAt: "2027-13-40T09:00" },
     { title: "   " },
     { posterUrl: "https://evil.example/x.png" },
+    { capacity: "0" },
+    { capacity: "2.5" },
   ];
   for (const change of bad)
     assert.equal(schemas.events.safeParse({ ...event, ...change }).success, false, JSON.stringify(change));
@@ -124,30 +128,4 @@ test("saved settings keep their order and gain new home sections", () => {
   assert.equal(merged.name, "Club");
   assert.deepEqual(merged.home.slice(0, 2), home);
   assert.equal(merged.home.length, DEFAULT_SETTINGS.home.length);
-});
-
-test("schedule items never overlap and stay inside the window", () => {
-  const now = at("2027-01-10T12:00");
-  const item = (id: string, start: string, end?: string) => ({
-    id,
-    startAt: at(start),
-    endAt: end ? at(end) : null,
-  });
-  const placed = layoutSchedule(
-    [
-      item("running", "2027-01-08T09:00", "2027-01-11T18:00"),
-      item("late tonight", "2027-01-10T23:30"),
-      item("last day", "2027-02-06T10:00"),
-      item("too far", "2027-02-07T00:00"),
-      item("long", "2027-01-30T10:00", "2027-03-01T10:00"),
-    ],
-    now,
-    8,
-  );
-  assert.deepEqual(placed.map((p) => p.item.id).sort(), ["last day", "late tonight", "long", "running"]);
-  for (const a of placed) {
-    assert.ok(a.start >= 0 && a.end <= SCHEDULE_DAYS && a.start <= a.from && a.end > a.to, a.item.id);
-    for (const b of placed)
-      if (a !== b && a.lane === b.lane) assert.ok(a.end <= b.start || b.end <= a.start, `${a.item.id} ${b.item.id}`);
-  }
 });

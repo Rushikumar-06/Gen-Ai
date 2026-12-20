@@ -1,70 +1,84 @@
 import type { Update } from "@/generated/prisma/client";
 import type { WithCategory } from "@/lib/queries";
-import { deadlineState, formatDate, formatDateTime } from "@/lib/rules";
+import { daysUntil, deadlineState, formatDate, formatDateTime } from "@/lib/rules";
+import { Icon } from "./icon";
 import { Tag } from "./ui";
 
-export function Deadline({ deadline, now }: { deadline: Date | null; now: Date }) {
+export function Countdown({ deadline, now, small = false }: { deadline: Date; now: Date; small?: boolean }) {
   const state = deadlineState(deadline, now);
-  if (!deadline || !state) return null;
+  const days = daysUntil(deadline, now);
+  const tone =
+    state === "passed" ? "bg-sunken text-muted" : state === "soon" ? "bg-hot-soft text-hot" : "bg-sunken text-ink";
+  const [big, label] =
+    state === "passed" ? ["Closed", ""] : days === 0 ? ["Today", ""] : [String(days), days === 1 ? "day left" : "days left"];
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {state === "soon" && (
-        <span className="rounded-sm bg-ink px-2 py-0.5 text-sm font-semibold text-white">
-          Closing soon
-        </span>
-      )}
-      <span className={state === "passed" ? "text-muted" : "font-semibold"}>
-        {state === "passed" ? "Closed " : "Apply by "}
-        <time dateTime={deadline.toISOString()}>{formatDateTime(deadline)}</time>
+    <span
+      className={`flex shrink-0 flex-col items-center justify-center rounded-lg text-center leading-none whitespace-nowrap ${tone} ${small ? "size-16" : "size-full min-h-24 py-3"}`}
+    >
+      <span className={`title ${label ? (small ? "text-[1.75rem]" : "text-5xl") : small ? "text-base" : "text-xl"}`}>
+        {big}
       </span>
-    </p>
+      {label && <span className={`mt-1 font-semibold ${small ? "text-xs" : "text-[0.9375rem]"}`}>{label}</span>}
+    </span>
   );
 }
 
 export function UpdateItem({
   update,
   now,
+  heading: Heading = "h3",
   featured = false,
 }: {
   update: WithCategory<Update>;
   now: Date;
+  heading?: "h2" | "h3";
   featured?: boolean;
 }) {
   return (
     <li
-      className={
-        featured
-          ? "flex flex-col gap-3 rounded-md bg-yellow p-6"
-          : "grid gap-3 border-t border-line py-7 md:grid-cols-[11rem_1fr] md:gap-8"
-      }
+      className={`group relative grid gap-x-7 gap-y-4 ${update.deadline ? "grid-cols-[1fr_4rem] sm:grid-cols-[1fr_9rem]" : ""} ${featured ? "panel" : "border-t py-7"}`}
     >
-      <div>
-        <Tag category={featured ? { ...update.category, color: "gray" } : update.category} />
-      </div>
-      <div className="flex max-w-3xl flex-col gap-2">
-        <h3 className="text-xl leading-snug font-bold">
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <Tag category={update.category} />
+        <Heading className="heading text-[1.375rem] break-words">
           <a
             href={update.externalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline decoration-2 underline-offset-4 hover:bg-white"
+            className="after:absolute after:inset-0"
           >
-            {update.title}
+            <span className="draw">{update.title}</span>{" "}
+            <Icon name="external" className="inline size-[0.85em] text-muted" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-        </h3>
-        <p className={featured ? "" : "text-muted"}>{update.description}</p>
-        <Deadline deadline={update.deadline} now={now} />
-        <p className={featured ? "" : "text-muted"}>
-          From {update.source}
-          {update.publishedAt && (
+        </Heading>
+        <p className="max-w-2xl text-muted">{update.description}</p>
+        <p className="text-[0.9375rem] text-muted">
+          From <span className="font-semibold text-ink">{update.source}</span>
+          {update.deadline ? (
             <>
-              {", posted "}
-              <time dateTime={update.publishedAt.toISOString()}>{formatDate(update.publishedAt)}</time>
+              , {deadlineState(update.deadline, now) === "passed" ? "closed" : "closes"}{" "}
+              <time dateTime={update.deadline.toISOString()}>{formatDateTime(update.deadline)}</time>
             </>
+          ) : (
+            update.publishedAt && (
+              <>
+                , posted <time dateTime={update.publishedAt.toISOString()}>{formatDate(update.publishedAt)}</time>
+              </>
+            )
           )}
         </p>
       </div>
+      {update.deadline && (
+        <div>
+          <span className="sm:hidden">
+            <Countdown deadline={update.deadline} now={now} small />
+          </span>
+          <span className="hidden h-24 sm:block">
+            <Countdown deadline={update.deadline} now={now} />
+          </span>
+        </div>
+      )}
     </li>
   );
 }

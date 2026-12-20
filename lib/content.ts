@@ -23,16 +23,16 @@ export const CATEGORY_KIND_OF: Partial<Record<Kind, CategoryKind>> = {
 };
 
 export const COLORS = {
-  blue: { label: "Blue", className: "bg-sky" },
-  green: { label: "Green", className: "bg-mint" },
-  yellow: { label: "Yellow", className: "bg-yellow" },
-  orange: { label: "Orange", className: "bg-peach" },
-  red: { label: "Red", className: "bg-pink" },
-  gray: { label: "Gray", className: "bg-surface" },
+  blue: { label: "Blue", ground: "#2350f0", dots: "#c3d1ff", inverted: false },
+  green: { label: "Green", ground: "#0d7a56", dots: "#b5f0d6", inverted: false },
+  yellow: { label: "Yellow", ground: "#f5bd1f", dots: "#513700", inverted: true },
+  orange: { label: "Orange", ground: "#f37a33", dots: "#4a1800", inverted: true },
+  red: { label: "Red", ground: "#cf2a4a", dots: "#ffd0d8", inverted: false },
+  gray: { label: "Gray", ground: "#3b4354", dots: "#cdd5e4", inverted: false },
 };
 export type Color = keyof typeof COLORS;
 
-export const colorClass = (color: string) => COLORS[color as Color]?.className ?? COLORS.gray.className;
+export const colorOf = (name: string) => COLORS[name as Color] ?? COLORS.gray;
 
 export const REG_STATUSES = {
   OPEN: "Open",
@@ -42,8 +42,11 @@ export const REG_STATUSES = {
 
 export const REG_MODES = {
   NONE: "No registration",
+  SITE: "Form on this site",
   LINK: "Link to another site",
 };
+
+export type RegMode = keyof typeof REG_MODES;
 
 export type Field = {
   name: string;
@@ -62,6 +65,7 @@ export type Field = {
   required?: boolean;
   help?: string;
   options?: Record<string, string>;
+  onlyFor?: RegMode[];
 };
 
 const slug: Field = {
@@ -100,8 +104,11 @@ export const FIELDS: Record<Kind, Field[]> = {
     { name: "eligibility", label: "Who can take part", type: "textarea" },
     { name: "requirements", label: "What to bring or know", type: "textarea" },
     { name: "regMode", label: "How people register", type: "select", required: true, options: REG_MODES },
-    { name: "regStatus", label: "Registration status", type: "select", required: true, options: REG_STATUSES },
-    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed when registration is open on another site." },
+    { name: "regStatus", label: "Registration status", type: "select", required: true, options: REG_STATUSES, onlyFor: ["SITE", "LINK"] },
+    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed while registration is open.", onlyFor: ["LINK"] },
+    { name: "capacity", label: "Seats", type: "number", help: "Leave empty for no limit.", onlyFor: ["SITE"] },
+    { name: "waitlist", label: "Keep a waitlist when the seats are full", type: "checkbox", onlyFor: ["SITE"] },
+    { name: "regQuestion", label: "Extra question on the form", type: "text", help: "For example: Which team are you in?", onlyFor: ["SITE"] },
     { name: "posterUrl", label: "Poster", type: "image" },
     slug,
   ],
@@ -128,10 +135,10 @@ export const FIELDS: Record<Kind, Field[]> = {
 };
 
 export const HOME_SECTIONS = {
+  latest: "Latest",
   event: "Next event",
   deadlines: "Deadlines coming up",
-  articles: "Latest articles",
-  projects: "Projects",
+  topics: "Topics",
   team: "Team",
 };
 export type HomeSection = keyof typeof HOME_SECTIONS;
@@ -145,6 +152,15 @@ export const SOCIALS = {
   youtube: "YouTube",
   x: "X",
 };
+
+export const PAGES = {
+  articles: { href: "/blog", label: "Articles" },
+  updates: { href: "/updates", label: "Updates" },
+  events: { href: "/events", label: "Events" },
+  projects: { href: "/projects", label: "Projects" },
+  contact: { href: "/contact", label: "Contact" },
+};
+export type PageName = keyof typeof PAGES;
 
 export const DEFAULT_SETTINGS = {
   name: "GenAI Club",
@@ -162,6 +178,11 @@ export const DEFAULT_SETTINGS = {
   announcementOn: false,
   announcementText: "",
   announcementHref: "",
+  articlesIntro: "Tutorials, technical write-ups and research notes from club members.",
+  updatesIntro: "Hackathons, competitions, GenAI news and opportunities worth your time.",
+  eventsIntro: "Hackathons, workshops and seminars run by the club.",
+  projectsIntro: "Things club members have built.",
+  contactIntro: "Ask about joining, suggest an event, or tell us about something you’ve built.",
   about: "",
   privacy: "",
   footerText: "A student club for people who build with generative AI.",
@@ -182,6 +203,8 @@ export const DEFAULT_SETTINGS = {
     { label: "Articles", href: "/blog", visible: true },
     { label: "Updates", href: "/updates", visible: true },
     { label: "Events", href: "/events", visible: true },
+    { label: "Projects", href: "/projects", visible: true },
+    { label: "About", href: "/about", visible: true },
   ],
 };
 export type SiteSettings = typeof DEFAULT_SETTINGS;
@@ -224,7 +247,13 @@ export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[
   },
   {
     title: "Pages",
+    help: "Each line sits under the page’s title and shows in search results. Titles come from the menu below.",
     fields: [
+      ...Object.entries(PAGES).map(([name, { label }]): Field => ({
+        name: `${name}Intro`,
+        label: `${label} page introduction`,
+        type: "text",
+      })),
       { name: "about", label: "About the club", type: "markdown" },
       { name: "privacy", label: "Privacy policy", type: "markdown" },
     ],
