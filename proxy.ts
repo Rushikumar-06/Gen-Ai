@@ -11,6 +11,7 @@ function secured(request: NextRequest) {
     "img-src 'self' https: data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -43,7 +44,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api/|_next/static|_next/image|cover/|og/|icon.svg|feed.xml|sitemap.xml|robots.txt).*)",
+      source: "/((?!api/|_next/static|_next/image|og/|icon|apple-icon.png|manifest.webmanifest|sw.js|feed.xml|sitemap.xml|robots.txt).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

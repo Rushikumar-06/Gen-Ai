@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { Project } from "@/generated/prisma/client";
-import { hash } from "@/lib/halftone";
 import { COLORS } from "@/lib/content";
+import { hash } from "@/lib/rules";
 import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { Icon } from "./icon";
 import { Markdown } from "./markdown";
 
 const tones = Object.keys(COLORS);
-export const projectColor = (slug: string) => tones[hash(slug) % tones.length];
+export const projectColor = (slug: string) => tones[(hash(slug) >>> 8) % tones.length];
 
 export function Builders({ names }: { names: string }) {
   const people = names
@@ -19,7 +19,7 @@ export function Builders({ names }: { names: string }) {
     <p className="flex items-center gap-2.5 text-[0.9375rem]">
       <span className="flex -space-x-1">
         {people.slice(0, 4).map((name) => (
-          <span key={name} className="rounded-full ring-2 ring-bg">
+          <span key={name} className="rounded-full ring-2 ring-surface">
             <Avatar name={name} size={28} />
           </span>
         ))}
@@ -31,29 +31,43 @@ export function Builders({ names }: { names: string }) {
   );
 }
 
-export function ProjectGrid({ projects }: { projects: Project[] }) {
+export function ProjectCards({
+  projects,
+  heading: Heading = "h2",
+  row = false,
+}: {
+  projects: Project[];
+  heading?: "h2" | "h3";
+  row?: boolean;
+}) {
   return (
-    <ul className="grid gap-x-8 gap-y-14 md:grid-cols-2">
-      {projects.map((project, i) => (
-        <li key={project.id} className="group relative flex flex-col gap-3">
-          <Cover
-            src={project.coverUrl}
-            seed={project.slug}
-            color={projectColor(project.slug)}
-            morph={project.id}
-            eager={i < 2}
-            sizes="(min-width: 768px) 36rem, 92vw"
-          />
-          <h2 className="title mt-1 text-[1.75rem]">
-            <Link href={`/projects/${project.slug}`} className="after:absolute after:inset-0">
-              <span className="draw">{project.title}</span>
-            </Link>
-          </h2>
-          <p className="text-lg text-muted">{project.description}</p>
-          <Builders names={project.builders} />
-        </li>
-      ))}
-    </ul>
+    <div className="cards-box">
+      <ul className={`cards rise ${row ? "cards-row" : ""}`}>
+        {projects.map((project, i) => (
+          <li key={project.id} className="card group">
+            <Cover
+              src={project.coverUrl}
+              color={projectColor(project.slug)}
+              icon="project"
+              morph={project.id}
+              eager={!row && i < 2}
+              sizes="(min-width: 1800px) 24rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+            />
+            <div className="flex flex-1 flex-col gap-2 p-5">
+              <Heading className="heading text-xl break-words">
+                <Link href={`/projects/${project.slug}`} className="after:absolute after:inset-0">
+                  <span className="draw">{project.title}</span>
+                </Link>
+              </Heading>
+              <p className="line-clamp-2 text-muted">{project.description}</p>
+              <div className="mt-auto pt-3">
+                <Builders names={project.builders} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -91,13 +105,13 @@ export function ProjectView({ project }: { project: Project }) {
       </header>
       <Cover
         src={project.coverUrl}
-        seed={project.slug}
         color={projectColor(project.slug)}
+        icon="project"
         alt={project.coverUrl ? `Screenshot of ${project.title}` : ""}
         morph={project.id}
         eager
         sizes="(min-width: 1024px) 48rem, 92vw"
-        className="mt-8"
+        className={`mt-8 rounded-2xl ${project.coverUrl ? "" : "aspect-3/1"}`}
       />
       {project.body && (
         <div className="mt-10 max-w-[44rem]">

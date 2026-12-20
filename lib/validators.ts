@@ -170,6 +170,7 @@ export const settingsSchema = z
     primaryHref: address,
     secondaryLabel: text(40),
     secondaryHref: address,
+    heroEvent: z.boolean(),
     announcementOn: z.boolean(),
     announcementText: text(160),
     announcementHref: address,

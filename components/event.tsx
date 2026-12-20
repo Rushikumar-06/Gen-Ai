@@ -79,12 +79,12 @@ export function EventList({ events, now }: { events: WithCategory<Event>[]; now:
           </div>
           <Cover
             src={event.posterUrl}
-            seed={event.slug}
             color={event.category.color}
+            icon="calendar"
             morph={event.id}
             eager={i < 2}
             sizes="15rem"
-            className="max-lg:hidden"
+            className="rounded-xl max-lg:hidden"
           />
         </li>
       ))}
@@ -159,13 +159,13 @@ export function EventView({
       </header>
       <Cover
         src={event.posterUrl}
-        seed={event.slug}
         color={event.category.color}
+        icon="calendar"
         alt={event.posterUrl ? `Poster for ${event.title}` : ""}
         morph={event.id}
         eager
         sizes="(min-width: 1024px) 48rem, 92vw"
-        className="mt-8 md:aspect-2/1"
+        className={`mt-8 rounded-2xl ${event.posterUrl ? "md:aspect-2/1" : "aspect-3/1"}`}
       />
       {children}
       <div className="mt-10 grid max-w-[44rem] gap-8 text-lg leading-relaxed">

@@ -1,49 +1,95 @@
 "use client";
 
-import Link, { useLinkStatus } from "next/link";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { Icon, iconFor } from "./icon";
 
 export type NavItem = { href: string; label: string; count?: number };
+export type NavGroup = { title?: string; links: NavItem[] };
 
 function useActive() {
   const path = usePathname();
   return (href: string) => path === href || (href !== "/" && href !== "/admin" && path.startsWith(`${href}/`));
 }
 
-function Pending() {
-  const { pending } = useLinkStatus();
-  return <span aria-hidden className="pending ml-auto hidden h-4 w-2 bg-accent xl:block" data-on={pending} />;
-}
-
 function Count({ value, className }: { value?: number; className: string }) {
   if (!value) return null;
   return (
-    <span className={`rounded-md bg-accent px-1.5 text-xs leading-5 font-bold text-bg ${className}`}>
+    <span className={`rounded-md bg-coral px-1.5 text-xs leading-5 font-bold text-[#2b0d00] ${className}`}>
       {value > 99 ? "99+" : value}
       <span className="sr-only"> new</span>
     </span>
   );
 }
 
-export function SideNav({ links }: { links: NavItem[] }) {
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export function SideNav({ groups }: { groups: NavGroup[] }) {
   const active = useActive();
+  const path = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+
+  useBeforePaint(() => {
+    const place = () => {
+      const link = nav.current?.querySelector<HTMLElement>("[aria-current]");
+      if (!mark.current) return;
+      if (!link) return mark.current.removeAttribute("data-ready");
+      mark.current.style.transform = `translateY(${link.offsetTop}px)`;
+      mark.current.style.height = `${link.offsetHeight}px`;
+      mark.current.getBoundingClientRect();
+      mark.current.dataset.ready = "";
+    };
+    place();
+    const watcher = new ResizeObserver(place);
+    if (nav.current) watcher.observe(nav.current);
+    return () => watcher.disconnect();
+  }, [path]);
+
   return (
-    <nav aria-label="Main">
-      <ul className="grid gap-1">
-        {links.map(({ href, label, count }) => (
-          <li key={href + label}>
-            <Link href={href} className="nav-link" aria-current={active(href) ? "page" : undefined}>
-              <Icon name={iconFor(href)} className="size-[1.375rem]" />
-              <span className="max-w-full truncate">{label}</span>
-              <Count value={count} className="max-xl:absolute max-xl:top-1 max-xl:right-2" />
-              <Pending />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav ref={nav} aria-label="Main" className="nav-list">
+      <span ref={mark} aria-hidden className="nav-mark" />
+      {groups.map(({ title, links }, i) => (
+        <Fragment key={title ?? i}>
+          {title && <h2 className="nav-title mt-4 mb-1 px-3.5 text-[0.9375rem] text-navy-ink/75">{title}</h2>}
+          <ul className="grid gap-0.5">
+            {links.map(({ href, label, count }) => (
+              <li key={href + label}>
+                <Link href={href} className="nav-link" aria-current={active(href) ? "page" : undefined}>
+                  <Icon name={iconFor(href)} className="size-[1.375rem]" />
+                  <span className="max-w-full truncate">{label}</span>
+                  <Count value={count} className="absolute top-1.5 right-2 wide:static wide:ml-auto" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
     </nav>
+  );
+}
+
+export function CollapseMenu() {
+  return (
+    <button
+      type="button"
+      className="nav-link max-xl:hidden"
+      title="Change the menu size"
+      onClick={() => {
+        const { dataset } = document.documentElement;
+        const small = dataset.menu !== "small";
+        if (small) dataset.menu = "small";
+        else delete dataset.menu;
+        try {
+          localStorage.setItem("menu", small ? "small" : "full");
+        } catch {}
+      }}
+    >
+      <Icon name="collapse" className="size-[1.375rem]" />
+      <span className="hidden wide:inline">Collapse menu</span>
+      <span className="wide:hidden">Expand</span>
+    </button>
   );
 }
 

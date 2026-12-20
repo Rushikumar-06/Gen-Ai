@@ -47,7 +47,7 @@ export function Tabs({
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           scroll={false}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-4 font-semibold transition-colors ${item.active ? "bg-ink text-bg" : "bg-sunken hover:bg-line"}`}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-4 font-semibold transition-colors ${item.active ? "border border-transparent bg-ink text-bg" : "border bg-surface hover:border-control"}`}
         >
           {item.color && (
             <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: colorOf(item.color).ground }} />

@@ -1,11 +1,18 @@
 import Image from "next/image";
 import { ViewTransition } from "react";
 import { colorOf } from "@/lib/content";
+import { Icon, type IconName } from "./icon";
+
+export const paint = (color: string) => {
+  const { ground, deep, on } = colorOf(color);
+  return { "--ground": ground, "--deep": deep, "--on": on } as React.CSSProperties;
+};
 
 export function Cover({
   src,
-  seed,
-  color = "gray",
+  color,
+  icon,
+  label,
   alt = "",
   sizes,
   className = "",
@@ -13,8 +20,9 @@ export function Cover({
   morph,
 }: {
   src: string | null;
-  seed: string;
-  color?: string;
+  color: string;
+  icon: IconName;
+  label?: string;
   alt?: string;
   sizes: string;
   className?: string;
@@ -22,21 +30,17 @@ export function Cover({
   morph?: string;
 }) {
   const frame = (
-    <span
-      className={`relative block aspect-3/2 overflow-hidden rounded-lg bg-sunken ${className}`}
-      style={src ? undefined : { background: colorOf(color).ground }}
-    >
+    <span className={`cover ${className}`} style={paint(color)}>
       {src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} preload={eager} className="zoom object-cover" />
+        <>
+          <Image src={src} alt={alt} fill sizes={sizes} preload={eager} className="zoom bg-sunken object-cover" />
+          {label && <span className="cover-pill">{label}</span>}
+        </>
       ) : (
-        <img
-          src={`/cover/${color}/${seed}`}
-          alt=""
-          width={960}
-          height={640}
-          loading={eager ? "eager" : "lazy"}
-          className="zoom size-full object-contain"
-        />
+        <>
+          <Icon name={icon} className="cover-icon" />
+          {label && <span className="cover-name">{label}</span>}
+        </>
       )}
     </span>
   );

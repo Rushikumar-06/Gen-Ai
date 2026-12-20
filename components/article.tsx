@@ -32,32 +32,44 @@ export function Byline({
   );
 }
 
-export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: ArticleCard[]; heading?: "h2" | "h3" }) {
+export function ArticleCards({
+  articles,
+  heading: Heading = "h2",
+  row = false,
+}: {
+  articles: ArticleCard[];
+  heading?: "h2" | "h3";
+  row?: boolean;
+}) {
   return (
-    <ul className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-      {articles.map((article, i) => (
-        <li key={article.id} className="group relative flex flex-col gap-3">
-          <Cover
-            src={article.coverUrl}
-            seed={article.slug}
-            color={article.category.color}
-            morph={article.id}
-            eager={i < 2}
-            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 45vw, 92vw"
-          />
-          <Tag category={article.category} />
-          <Heading className="heading text-[1.375rem]">
-            <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
-              <span className="draw">{article.title}</span>
-            </Link>
-          </Heading>
-          <p className="line-clamp-3 text-muted">{article.description}</p>
-          <div className="mt-auto pt-1">
-            <Byline article={article} />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className="cards-box">
+      <ul className={`cards rise ${row ? "cards-row" : ""}`}>
+        {articles.map((article, i) => (
+          <li key={article.id} className="card group">
+            <Cover
+              src={article.coverUrl}
+              color={article.category.color}
+              icon="article"
+              label={article.category.name}
+              morph={article.id}
+              eager={!row && i < 2}
+              sizes="(min-width: 1800px) 24rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+            />
+            <div className="flex flex-1 flex-col gap-2 p-5">
+              <Heading className="heading text-xl break-words">
+                <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0">
+                  <span className="draw">{article.title}</span>
+                </Link>
+              </Heading>
+              <p className="line-clamp-2 text-muted">{article.description}</p>
+              <div className="mt-auto pt-3">
+                <Byline article={article} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -76,12 +88,12 @@ export function ArticleView({ article }: { article: WithCategory<Article> }) {
       </header>
       <Cover
         src={article.coverUrl}
-        seed={article.slug}
         color={article.category.color}
+        icon="article"
         morph={article.id}
         eager
         sizes="(min-width: 1024px) 48rem, 92vw"
-        className="mt-8 md:aspect-2/1"
+        className={`mt-8 rounded-2xl ${article.coverUrl ? "md:aspect-2/1" : "aspect-3/1"}`}
       />
       <div className="mt-10 max-w-[44rem]">
         <Markdown>{article.body}</Markdown>

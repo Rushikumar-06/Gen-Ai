@@ -2,7 +2,7 @@
 
 The club's public site and its admin, built with Next.js, Neon Postgres, Prisma, Auth.js and Cloudinary. The scope and decisions of the first version are in [docs/phase-1-plan.md](docs/phase-1-plan.md).
 
-- **Site:** a home feed, articles, updates, events, projects, team, contact, search, RSS, sitemap, share images and calendar files.
+- **Site:** a home page with the next event, articles, updates, events, projects, team, contact, search, RSS, sitemap, share images and calendar files.
 - **Events:** each event uses a form on this site, a link to another site, or no registration. The site form handles seats, a waitlist and a private link to check or cancel a place.
 - **Admin:** content, attendees with CSV export, inbox and images for editors. Owners also get categories, settings, people and the activity log.
 

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calendarFile, googleCalendarUrl } from "./calendar.ts";
 import { toCsv } from "./csv.ts";
-import { halftone, halftonePaths, hash } from "./halftone.ts";
 import { outline } from "./markdown.ts";
 import { messageSchema, passwordSchema, registrationSchema } from "./validators.ts";
 
@@ -42,15 +41,6 @@ test("the outline skips code and keeps link text", () => {
     { id: "start", text: "Start" },
     { id: "use-the-docs-now", text: "Use the docs now" },
   ]);
-});
-
-test("a cover is the same every time and never blank", () => {
-  for (const seed of ["a", "lecture-notes", "workshop", "नमस्ते", ""]) {
-    const cells = halftone(hash(seed), 48, 32);
-    assert.deepEqual(cells, halftone(hash(seed), 48, 32));
-    assert.ok(cells.filter(Boolean).length > 150, seed);
-    assert.ok(halftonePaths(cells, 48, false).length > 1, seed);
-  }
 });
 
 test("registration details", () => {

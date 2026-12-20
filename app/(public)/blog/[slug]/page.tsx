@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArticleGrid, authorHref, ArticleView } from "@/components/article";
+import { ArticleCards, authorHref, ArticleView } from "@/components/article";
 import { Avatar } from "@/components/avatar";
 import { Share } from "@/components/share";
 import { JsonLd, Page } from "@/components/ui";
@@ -93,7 +93,7 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
       {related.length > 0 && (
         <section className="mt-20">
           <h2 className="title mb-7 text-3xl">Read next</h2>
-          <ArticleGrid articles={related} heading="h3" />
+          <ArticleCards articles={related} heading="h3" />
         </section>
       )}
     </Page>

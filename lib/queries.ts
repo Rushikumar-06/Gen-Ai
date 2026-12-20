@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { Article, Event, Prisma, Project, Update } from "@/generated/prisma/client";
+import type { Article, Event, Prisma } from "@/generated/prisma/client";
 import { PAGES, withDefaults, type CategoryKind, type PageName, type SiteSettings } from "./content";
 import { prisma } from "./prisma";
 import { startOfClubDay } from "./rules";
@@ -47,45 +47,6 @@ export async function getPageText(page: PageName) {
 export const listCategories = cache((kind: CategoryKind) =>
   prisma.category.findMany({ where: { kind }, orderBy: [{ position: "asc" }, { name: "asc" }] }),
 );
-
-export async function listTopics() {
-  const topics = await prisma.category.findMany({
-    where: { kind: "ARTICLE", articles: { some: PUBLISHED } },
-    orderBy: [{ position: "asc" }, { name: "asc" }],
-    include: { _count: { select: { articles: { where: PUBLISHED } } } },
-  });
-  return topics.map(({ _count, ...topic }) => ({ ...topic, count: _count.articles }));
-}
-
-export const FEED_KINDS = { articles: "Articles", updates: "Updates", projects: "Projects" };
-export type FeedKind = keyof typeof FEED_KINDS;
-export type FeedEntry =
-  | { kind: "articles"; item: ArticleCard }
-  | { kind: "updates"; item: WithCategory<Update> }
-  | { kind: "projects"; item: Project };
-
-const FEED_SIZE = 10;
-
-export async function listFeed(filter: { show?: FeedKind; before?: Date }) {
-  const { show, before } = filter;
-  const where = { ...PUBLISHED, publishedAt: { lt: before ?? new Date(8.64e15) } };
-  const query = { where, orderBy: [...NEWEST], take: FEED_SIZE + 1 };
-  const wants = (kind: FeedKind) => !show || show === kind;
-  const [articles, updates, projects] = await Promise.all([
-    wants("articles") ? prisma.article.findMany({ ...query, select: ARTICLE_CARD }) : [],
-    wants("updates") ? prisma.update.findMany({ ...query, include: CATEGORY }) : [],
-    wants("projects") ? prisma.project.findMany(query) : [],
-  ]);
-  const entries: FeedEntry[] = [
-    ...articles.map((item) => ({ kind: "articles" as const, item })),
-    ...updates.map((item) => ({ kind: "updates" as const, item })),
-    ...projects.map((item) => ({ kind: "projects" as const, item })),
-  ];
-  const time = ({ item }: FeedEntry) => item.publishedAt?.getTime() ?? 0;
-  entries.sort((a, b) => time(b) - time(a));
-  const page = entries.slice(0, FEED_SIZE);
-  return { entries: page, next: entries.length > FEED_SIZE ? time(page[page.length - 1]) : null };
-}
 
 export async function listArticles(filter: {
   query?: string;

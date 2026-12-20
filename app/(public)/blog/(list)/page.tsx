@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ArticleGrid } from "@/components/article";
+import { ArticleCards } from "@/components/article";
 import { Avatar } from "@/components/avatar";
 import { Empty, href, one, Page, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
 import { getPageText, listArticles, listCategories, PAGE_SIZE } from "@/lib/queries";
@@ -76,7 +76,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         </p>
       )}
       {items.length > 0 ? (
-        <ArticleGrid articles={items} />
+        <ArticleCards articles={items} />
       ) : (
         <Empty>
           {query || category || author || page > 1 ? (

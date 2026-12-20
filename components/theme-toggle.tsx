@@ -2,11 +2,12 @@
 
 import { Icon } from "./icon";
 
-export function ThemeToggle({ className = "icon-button", label }: { className?: string; label?: string }) {
+export function ThemeToggle({ className = "icon-button", label = false }: { className?: string; label?: boolean }) {
   return (
     <button
       type="button"
       className={className}
+      title="Switch between light and dark"
       onClick={() => {
         const root = document.documentElement;
         const dark = root.dataset.theme
@@ -24,7 +25,8 @@ export function ThemeToggle({ className = "icon-button", label }: { className?: 
       <span className="only-dark">
         <Icon name="sun" className="size-[1.375rem]" />
       </span>
-      {label ? <span>{label}</span> : <span className="sr-only">Switch between light and dark</span>}
+      <span className={label ? "only-light" : "sr-only"}>{label ? "Dark" : "Switch between light and dark"}</span>
+      {label && <span className="only-dark">Light</span>}
     </button>
   );
 }

@@ -1,10 +1,10 @@
-import { NotFoundMessage } from "@/components/not-found-message";
 import { SiteShell } from "@/components/site-shell";
+import PublicNotFound from "./(public)/not-found";
 
 export default function NotFound() {
   return (
     <SiteShell>
-      <NotFoundMessage />
+      <PublicNotFound />
     </SiteShell>
   );
 }

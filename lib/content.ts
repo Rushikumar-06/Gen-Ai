@@ -23,12 +23,12 @@ export const CATEGORY_KIND_OF: Partial<Record<Kind, CategoryKind>> = {
 };
 
 export const COLORS = {
-  blue: { label: "Blue", ground: "#2350f0", dots: "#c3d1ff", inverted: false },
-  green: { label: "Green", ground: "#0d7a56", dots: "#b5f0d6", inverted: false },
-  yellow: { label: "Yellow", ground: "#f5bd1f", dots: "#513700", inverted: true },
-  orange: { label: "Orange", ground: "#f37a33", dots: "#4a1800", inverted: true },
-  red: { label: "Red", ground: "#cf2a4a", dots: "#ffd0d8", inverted: false },
-  gray: { label: "Gray", ground: "#3b4354", dots: "#cdd5e4", inverted: false },
+  blue: { label: "Blue", ground: "#2b5cff", deep: "#1436b8", on: "#ffffff" },
+  green: { label: "Green", ground: "#0b7d5a", deep: "#064f43", on: "#ffffff" },
+  yellow: { label: "Yellow", ground: "#ffcb47", deep: "#f5a313", on: "#3a2600" },
+  orange: { label: "Orange", ground: "#ff9357", deep: "#f76b32", on: "#3d1200" },
+  red: { label: "Red", ground: "#d42c5c", deep: "#93133f", on: "#ffffff" },
+  gray: { label: "Gray", ground: "#4a5678", deep: "#262f50", on: "#ffffff" },
 };
 export type Color = keyof typeof COLORS;
 
@@ -135,11 +135,10 @@ export const FIELDS: Record<Kind, Field[]> = {
 };
 
 export const HOME_SECTIONS = {
-  latest: "Latest",
-  event: "Next event",
-  deadlines: "Deadlines coming up",
-  topics: "Topics",
-  team: "Team",
+  articles: "Latest articles",
+  deadlines: "Open deadlines",
+  projects: "Built by members",
+  team: "The team",
 };
 export type HomeSection = keyof typeof HOME_SECTIONS;
 
@@ -175,6 +174,7 @@ export const DEFAULT_SETTINGS = {
   primaryHref: "/events",
   secondaryLabel: "Read articles",
   secondaryHref: "/blog",
+  heroEvent: true,
   announcementOn: false,
   announcementText: "",
   announcementHref: "",
@@ -235,6 +235,7 @@ export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[
       { name: "primaryHref", label: "Main button link", type: "text", help: "A page such as /events, or a full https:// link." },
       { name: "secondaryLabel", label: "Second button text", type: "text" },
       { name: "secondaryHref", label: "Second button link", type: "text" },
+      { name: "heroEvent", label: "Show the next event beside the headline", type: "checkbox" },
     ],
   },
   {

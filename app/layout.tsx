@@ -1,25 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Literata, Mona_Sans } from "next/font/google";
+import { Mona_Sans } from "next/font/google";
 import { headers } from "next/headers";
+import { LoadingBar } from "@/components/loading-bar";
 import { getSettings } from "@/lib/queries";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
-const literata = Literata({
-  variable: "--font-literata",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  preload: false,
-});
 
-const THEME = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+const SAVED = `try{var d=document.documentElement.dataset,t=localStorage.getItem("theme");if(t==="light"||t==="dark")d.theme=t;if(localStorage.getItem("menu")==="small")d.menu="small"}catch(e){}`;
 
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111318" },
+    { media: "(prefers-color-scheme: light)", color: "#0b1538" },
+    { media: "(prefers-color-scheme: dark)", color: "#070d20" },
   ],
 };
 
@@ -38,11 +33,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={`${mona.variable} ${literata.variable}`} suppressHydrationWarning>
+    <html lang="en" className={mona.variable} suppressHydrationWarning>
       <head>
-        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SAVED }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <LoadingBar />
+      </body>
     </html>
   );
 }
