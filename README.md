@@ -8,6 +8,8 @@ The club's public site and its admin, built with Next.js, Neon Postgres, Prisma,
 
 Every word on the site comes from the admin: page text, menu, home sections, categories and colors are all in Settings and Categories.
 
+Posts without a picture show a stock photo until someone uploads one. [docs/photos.md](docs/photos.md) lists them and their sources. The colors, type and background lines are in `app/globals.css`; the moving ribbon is in `lib/ribbon.ts`, with still copies in `public/ribbon.webp` and `public/ribbon-strip.webp`.
+
 ## Run it locally
 
 You need Node 24 and a Postgres database: a Neon development branch, or Docker:
