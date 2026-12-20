@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, href, one, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
 import { UpdateItem } from "@/components/update";
-import { TINTS, UPDATE_CATEGORIES } from "@/lib/content";
-import { listUpdates, PAGE_SIZE } from "@/lib/queries";
+import { colorClass } from "@/lib/content";
+import { listCategories, listUpdates, PAGE_SIZE } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "Updates",
@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 
 export default async function UpdatesPage({ searchParams }: PageProps<"/updates">) {
   const params = await searchParams;
-  const category = Object.keys(UPDATE_CATEGORIES).find((id) => id === one(params.category));
+  const categories = await listCategories("UPDATE");
+  const category = categories.find(({ slug }) => slug === one(params.category))?.slug;
   const page = pageNumber(params.page);
   const now = new Date();
   const { featured, items, total } = await listUpdates({ category, page });
@@ -27,11 +28,11 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/updates"
           label="Update categories"
           items={[
             { href: "/updates", label: "All", active: !category },
-            ...Object.entries(UPDATE_CATEGORIES).map(([id, label]) => ({
-              href: href("/updates", { category: id }),
-              label,
-              active: id === category,
-              tint: TINTS[id],
+            ...categories.map(({ slug, name, color }) => ({
+              href: href("/updates", { category: slug }),
+              label: name,
+              active: slug === category,
+              tint: colorClass(color),
             })),
           ]}
         />

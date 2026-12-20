@@ -2,26 +2,17 @@ import Link from "next/link";
 import { ArticleGrid } from "@/components/article";
 import { DateBlock } from "@/components/event";
 import { Deadline } from "@/components/update";
-import { listArticles, listEvents, nextDeadlines } from "@/lib/queries";
+import { getSettings, listArticles, listEvents, nextDeadlines } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
-const HEADLINE = [
-  ["Learn", "bg-sky"],
-  [" gener", "bg-peach"],
-  ["ative", "bg-mint"],
-  [" AI", "bg-yellow"],
-  [" by", "bg-lilac"],
-  [" building", "bg-pink"],
-  [" with", "bg-sky"],
-  [" it", "bg-mint"],
-  [".", "bg-peach"],
-];
+const SHADES = ["bg-sky", "bg-peach", "bg-mint", "bg-yellow", "bg-lilac", "bg-pink"];
 
 export default async function HomePage() {
   const now = new Date();
-  const [events, deadlines, articles] = await Promise.all([
+  const [settings, events, deadlines, articles] = await Promise.all([
+    getSettings(),
     listEvents({ past: false, page: 1, now }),
     nextDeadlines(now),
     listArticles({ query: "", page: 1 }),
@@ -32,27 +23,29 @@ export default async function HomePage() {
     <div className="shell">
       <section className="grid gap-x-12 gap-y-10 pt-10 sm:pt-16 lg:grid-cols-12">
         <h1 className="text-[clamp(2.9rem,9.2vw,7.25rem)] leading-[1.32] font-extrabold tracking-[-0.035em] lg:col-span-12">
-          <span className="sr-only">Learn generative AI by building with it.</span>
-          <span aria-hidden>
-            {HEADLINE.map(([text, tint], i) => (
-              <span key={i} className={`token ${tint}`} style={{ "--i": i } as React.CSSProperties}>
-                {text}
-              </span>
-            ))}
-          </span>
+          {settings.headline.split(/(?= )/).map((word, i) => (
+            <span
+              key={i}
+              className={`token ${SHADES[i % SHADES.length]}`}
+              style={{ "--i": i } as React.CSSProperties}
+            >
+              {word}
+            </span>
+          ))}
         </h1>
         <div className="lg:col-span-5">
-          <p className="text-xl leading-relaxed">
-            We&rsquo;re a student club. We run hackathons and workshops, write up what we learn, and
-            keep track of competitions worth entering.
-          </p>
+          <p className="text-xl leading-relaxed">{settings.intro}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link className="button" href="/events">
-              See events
-            </Link>
-            <Link className="button-quiet" href="/blog">
-              Read articles
-            </Link>
+            {settings.primaryLabel && (
+              <Link className="button" href={settings.primaryHref}>
+                {settings.primaryLabel}
+              </Link>
+            )}
+            {settings.secondaryLabel && (
+              <Link className="button-quiet" href={settings.secondaryHref}>
+                {settings.secondaryLabel}
+              </Link>
+            )}
           </div>
         </div>
         <div className="rounded-md bg-ink p-6 text-white sm:p-8 lg:col-span-7">

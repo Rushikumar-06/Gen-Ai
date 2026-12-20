@@ -1,11 +1,5 @@
 import { z } from "zod";
-import {
-  ARTICLE_CATEGORIES,
-  EVENT_TYPES,
-  REG_STATUSES,
-  UPDATE_CATEGORIES,
-  type Kind,
-} from "./content.ts";
+import { COLORS, HOME_SECTIONS, REG_MODES, REG_STATUSES, SOCIALS, type Kind } from "./content.ts";
 import { fromInputValue } from "./rules.ts";
 
 const required = (label: string, max: number) =>
@@ -54,7 +48,7 @@ const optionalDateTime = z.union([
   dateTime("Enter a valid date and time."),
 ]);
 
-const choice = <T extends Record<string, string>>(options: T) =>
+const choice = <T extends Record<string, unknown>>(options: T) =>
   z.enum(Object.keys(options) as [keyof T & string], "Choose an option.");
 
 const slug = z
@@ -63,12 +57,14 @@ const slug = z
   .max(80, "Keep this under 80 characters.")
   .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/, "Use lowercase letters, numbers and single hyphens.");
 
+const category = z.string("Choose an option.").min(1, "Choose an option.").max(50);
+
 export const schemas = {
   articles: z.object({
     title: required("Title", 150),
     description: required("Short description", 300),
     body: required("Article", 100_000),
-    category: choice(ARTICLE_CATEGORIES),
+    categoryId: category,
     author: required("Author", 100),
     coverUrl: image,
     slug,
@@ -76,7 +72,7 @@ export const schemas = {
   updates: z.object({
     title: required("Title", 150),
     description: required("Short description", 500),
-    category: choice(UPDATE_CATEGORIES),
+    categoryId: category,
     source: required("Source", 100),
     externalUrl: link,
     deadline: optionalDateTime,
@@ -86,12 +82,13 @@ export const schemas = {
     .object({
       title: required("Name", 150),
       description: required("Description", 5000),
-      type: choice(EVENT_TYPES),
+      categoryId: category,
       startAt: dateTime("Enter when the event starts."),
       endAt: optionalDateTime,
       venue: required("Venue or online link", 300),
       eligibility: optional(2000),
       requirements: optional(2000),
+      regMode: choice(REG_MODES),
       regStatus: choice(REG_STATUSES),
       registrationUrl: optionalLink,
       posterUrl: image,
@@ -101,11 +98,117 @@ export const schemas = {
       path: ["endAt"],
       error: "The end must be after the start.",
     })
-    .refine((event) => event.regStatus !== "OPEN" || event.registrationUrl, {
+    .refine((event) => event.regMode !== "LINK" || event.regStatus !== "OPEN" || event.registrationUrl, {
       path: ["registrationUrl"],
       error: "Add a registration link, or set registration to Closed.",
     }),
+  projects: z.object({
+    title: required("Name", 150),
+    description: required("Short description", 300),
+    builders: required("Built by", 300),
+    body: optional(100_000),
+    coverUrl: image,
+    demoUrl: optionalLink,
+    repoUrl: optionalLink,
+    slug,
+  }),
+  members: z.object({
+    name: required("Name", 100),
+    role: required("Role", 100),
+    bio: optional(600),
+    photoUrl: image,
+    linkedinUrl: optionalLink,
+    githubUrl: optionalLink,
+    websiteUrl: optionalLink,
+    position: z
+      .string()
+      .trim()
+      .regex(/^\d{0,4}$/, "Enter a whole number up to 9999.")
+      .transform(Number),
+  }),
 } satisfies Record<Kind, z.ZodType>;
+
+const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
+
+const address = text(2000).refine(
+  (value) => value === "" || /^\/(?![/\\])\S*$/.test(value) || /^https?:\/\/[^\s/]\S*$/.test(value),
+  "Enter a page such as /events, or a full link starting with https://",
+);
+
+const webLink = text(2000).refine(
+  (value) => value === "" || link.safeParse(value).success,
+  "Enter a full link starting with https://",
+);
+
+const imageAddress = z
+  .string()
+  .regex(/^(https:\/\/res\.cloudinary\.com\/\S+)?$/, "Upload the image here instead of pasting a link.");
+
+const socials = Object.fromEntries(Object.keys(SOCIALS).map((name) => [name, webLink])) as Record<
+  keyof typeof SOCIALS,
+  typeof webLink
+>;
+
+export const settingsSchema = z
+  .object({
+    name: required("Club name", 60),
+    description: required("Description", 300),
+    logoUrl: imageAddress,
+    shareImageUrl: imageAddress,
+    headline: required("Headline", 120),
+    intro: required("Introduction", 500),
+    primaryLabel: text(40),
+    primaryHref: address,
+    secondaryLabel: text(40),
+    secondaryHref: address,
+    announcementOn: z.boolean(),
+    announcementText: text(160),
+    announcementHref: address,
+    about: text(50_000),
+    privacy: text(50_000),
+    footerText: text(300),
+    email: text(200).refine(
+      (value) => value === "" || z.email().safeParse(value).success,
+      "Enter a full email address.",
+    ),
+    ...socials,
+    home: z
+      .array(
+        z.object({
+          id: choice(HOME_SECTIONS),
+          title: required("Section title", 80),
+          visible: z.boolean(),
+        }),
+      )
+      .max(Object.keys(HOME_SECTIONS).length)
+      .refine((items) => new Set(items.map(({ id }) => id)).size === items.length),
+    menu: z
+      .array(
+        z.object({
+          label: required("Link text", 30),
+          href: address.refine((value) => value !== "", "Enter where this link goes."),
+          visible: z.boolean(),
+        }),
+      )
+      .max(10, "Use at most 10 menu links."),
+  })
+  .refine((value) => !value.announcementOn || value.announcementText, {
+    path: ["announcementText"],
+    error: "Write the announcement, or turn it off.",
+  })
+  .refine((value) => !value.primaryLabel || value.primaryHref, {
+    path: ["primaryHref"],
+    error: "Enter where the main button goes.",
+  })
+  .refine((value) => !value.secondaryLabel || value.secondaryHref, {
+    path: ["secondaryHref"],
+    error: "Enter where the second button goes.",
+  });
+
+export const categorySchema = z.object({
+  name: required("Name", 40),
+  color: choice(COLORS),
+});
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),

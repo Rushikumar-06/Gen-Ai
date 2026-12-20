@@ -3,8 +3,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { ArticleGrid } from "@/components/article";
 import { Empty, href, one, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { ARTICLE_CATEGORIES, TINTS } from "@/lib/content";
-import { listArticles, PAGE_SIZE } from "@/lib/queries";
+import { colorClass } from "@/lib/content";
+import { listCategories, listArticles, PAGE_SIZE } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "Articles",
@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const params = await searchParams;
   const query = one(params.q).trim().slice(0, 100);
-  const category = Object.keys(ARTICLE_CATEGORIES).find((id) => id === one(params.category));
+  const categories = await listCategories("ARTICLE");
+  const category = categories.find(({ slug }) => slug === one(params.category))?.slug;
   const page = pageNumber(params.page);
   const { items, total } = await listArticles({ query, category, page });
 
@@ -28,11 +29,11 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           label="Article categories"
           items={[
             { href: href("/blog", { q: query }), label: "All", active: !category },
-            ...Object.entries(ARTICLE_CATEGORIES).map(([id, label]) => ({
-              href: href("/blog", { q: query, category: id }),
-              label,
-              active: id === category,
-              tint: TINTS[id],
+            ...categories.map(({ slug, name, color }) => ({
+              href: href("/blog", { q: query, category: slug }),
+              label: name,
+              active: slug === category,
+              tint: colorClass(color),
             })),
           ]}
         />

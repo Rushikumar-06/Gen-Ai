@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TINTS } from "@/lib/content";
+import { colorClass } from "@/lib/content";
 
 export const one = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
@@ -14,8 +14,10 @@ export function href(path: string, params: Record<string, string | number | unde
   return query.size ? `${path}?${query}` : path;
 }
 
-export function Tag({ id, label }: { id: string; label: string }) {
-  return <span className={`px-1.5 py-0.5 text-sm font-semibold ${TINTS[id] ?? "bg-surface"}`}>{label}</span>;
+export function Tag({ category }: { category: { name: string; color: string } }) {
+  return (
+    <span className={`px-1.5 py-0.5 text-sm font-semibold ${colorClass(category.color)}`}>{category.name}</span>
+  );
 }
 
 export function Tabs({

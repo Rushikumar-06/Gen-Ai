@@ -1,20 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/generated/prisma/client";
-import { ARTICLE_CATEGORIES } from "@/lib/content";
+import type { WithCategory } from "@/lib/queries";
 import { formatDate } from "@/lib/rules";
 import { Markdown } from "./markdown";
 import { Tag } from "./ui";
 
-type Card = Pick<
-  Article,
-  "id" | "title" | "slug" | "description" | "coverUrl" | "author" | "category" | "publishedAt"
+type Card = WithCategory<
+  Pick<Article, "id" | "title" | "slug" | "description" | "coverUrl" | "author" | "publishedAt">
 >;
 
 const SHADES = ["bg-sky", "bg-peach", "bg-mint", "bg-yellow", "bg-lilac", "bg-pink"];
-
-const categoryLabel = (id: string) =>
-  ARTICLE_CATEGORIES[id as keyof typeof ARTICLE_CATEGORIES] ?? id;
 
 function TokenCover({ title }: { title: string }) {
   const words = title.split(/\s+/).slice(0, 9);
@@ -64,7 +60,7 @@ export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: C
             )}
           </div>
           <div>
-            <Tag id={article.category} label={categoryLabel(article.category)} />
+            <Tag category={article.category} />
           </div>
           <Heading className="text-xl leading-snug font-bold">
             <Link
@@ -82,10 +78,10 @@ export function ArticleGrid({ articles, heading: Heading = "h2" }: { articles: C
   );
 }
 
-export function ArticleView({ article }: { article: Article }) {
+export function ArticleView({ article }: { article: WithCategory<Article> }) {
   return (
     <article className="mx-auto w-full max-w-[46rem] px-5 pt-10 sm:px-8 sm:pt-16">
-      <Tag id={article.category} label={categoryLabel(article.category)} />
+      <Tag category={article.category} />
       <h1 className="mt-4 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
         {article.title}
       </h1>

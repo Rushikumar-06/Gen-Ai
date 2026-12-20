@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+const OWNER_LINKS = [
+  { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/settings", label: "Settings" },
+];
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
   return (
@@ -29,6 +34,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 {KIND_LABELS[kind].many}
               </Link>
             ))}
+            {admin.role === "OWNER" &&
+              OWNER_LINKS.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex min-h-11 items-center px-2 font-semibold hover:underline"
+                >
+                  {label}
+                </Link>
+              ))}
             <Link href="/" className="flex min-h-11 items-center px-2 font-semibold hover:underline">
               View site
             </Link>

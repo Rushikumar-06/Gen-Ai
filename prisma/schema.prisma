@@ -20,11 +20,167 @@ enum RegStatus {
   COMPLETED
 }
 
+enum Role {
+  OWNER
+  EDITOR
+}
+
+enum CategoryKind {
+  ARTICLE
+  UPDATE
+  EVENT
+}
+
+enum RegMode {
+  NONE
+  SITE
+  LINK
+}
+
+enum Attendance {
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+}
+
 model Admin {
-  id           String @id @default(cuid())
-  email        String @unique
-  passwordHash String
-  name         String
+  id             String      @id @default(cuid())
+  email          String      @unique
+  passwordHash   String
+  name           String
+  role           Role        @default(EDITOR)
+  sessionVersion Int         @default(0)
+  createdAt      DateTime    @default(now())
+  links          AdminLink[]
+}
+
+model AdminLink {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  adminId   String?
+  admin     Admin?    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  email     String
+  name      String
+  role      Role
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String?
+  adminName String
+  action    String
+  target    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Settings {
+  id        Int      @id @default(1)
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  publicId  String
+  name      String
+  width     Int
+  height    Int
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Category {
+  id       String       @id @default(cuid())
+  kind     CategoryKind
+  slug     String
+  name     String
+  color    String
+  position Int          @default(0)
+  articles Article[]
+  updates  Update[]
+  events   Event[]
+
+  @@unique([kind, slug])
+}
+
+model Member {
+  id          String    @id @default(cuid())
+  name        String
+  role        String
+  bio         String?
+  photoUrl    String?
+  githubUrl   String?
+  linkedinUrl String?
+  websiteUrl  String?
+  position    Int       @default(0)
+  status      Status    @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, position])
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  description String
+  body        String?
+  builders    String
+  coverUrl    String?
+  repoUrl     String?
+  demoUrl     String?
+  status      Status    @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model Registration {
+  id         String     @id @default(cuid())
+  eventId    String
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  code       String     @unique
+  name       String
+  email      String
+  phone      String?
+  course     String?
+  answer     String?
+  status     Attendance
+  attendedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@unique([eventId, email])
+  @@index([eventId, status, createdAt])
+}
+
+model Message {
+  id        String    @id @default(cuid())
+  name      String
+  email     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
 }
 
 model Article {
@@ -35,7 +191,8 @@ model Article {
   body        String
   coverUrl    String?
   author      String
-  category    String
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   status      Status    @default(DRAFT)
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -50,7 +207,8 @@ model Update {
   description String
   source      String
   externalUrl String
-  category    String
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   deadline    DateTime?
   isFeatured  Boolean   @default(false)
   status      Status    @default(DRAFT)
@@ -62,23 +220,29 @@ model Update {
 }
 
 model Event {
-  id              String    @id @default(cuid())
+  id              String         @id @default(cuid())
   title           String
-  slug            String    @unique
+  slug            String         @unique
   description     String
-  type            String
+  categoryId      String
+  category        Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   posterUrl       String?
   startAt         DateTime
   endAt           DateTime?
   venue           String
   eligibility     String?
   requirements    String?
+  regMode         RegMode        @default(NONE)
   registrationUrl String?
-  regStatus       RegStatus @default(OPEN)
-  status          Status    @default(DRAFT)
+  capacity        Int?
+  waitlist        Boolean        @default(true)
+  regQuestion     String?
+  regStatus       RegStatus      @default(OPEN)
+  status          Status         @default(DRAFT)
   publishedAt     DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  registrations   Registration[]
 
   @@index([status, startAt])
 }

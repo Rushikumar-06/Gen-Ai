@@ -9,7 +9,8 @@ import {
   slugify,
   toInputValue,
 } from "./rules.ts";
-import { schemas } from "./validators.ts";
+import { DEFAULT_SETTINGS, withDefaults } from "./content.ts";
+import { schemas, settingsSchema } from "./validators.ts";
 
 const at = (value: string) => fromInputValue(value);
 
@@ -57,7 +58,7 @@ test("image type comes from the bytes", () => {
 const update = {
   title: "Hack",
   description: "A hackathon",
-  category: "HACKATHON",
+  categoryId: "update-hackathon",
   source: "Devfolio",
   externalUrl: "https://example.com",
   deadline: "",
@@ -67,12 +68,13 @@ const update = {
 const event = {
   title: "Hack night",
   description: "Build",
-  type: "HACKATHON",
+  categoryId: "event-hackathon",
   startAt: "2027-01-10T09:00",
   endAt: "",
   venue: "Lab",
   eligibility: "",
   requirements: "",
+  regMode: "LINK",
   regStatus: "OPEN",
   registrationUrl: "https://example.com",
   posterUrl: "",
@@ -100,4 +102,25 @@ test("event rules", () => {
     schemas.events.safeParse({ ...event, regStatus: "CLOSED", registrationUrl: "" }).success,
     true,
   );
+});
+
+test("events without registration need no link", () => {
+  assert.equal(schemas.events.safeParse({ ...event, regMode: "NONE", registrationUrl: "" }).success, true);
+});
+
+test("settings accept the defaults and reject unsafe links", () => {
+  assert.equal(settingsSchema.safeParse(DEFAULT_SETTINGS).success, true);
+  for (const href of ["javascript:alert(1)", "//evil.example", "/\\evil.example", "events", "https://"])
+    assert.equal(settingsSchema.safeParse({ ...DEFAULT_SETTINGS, primaryHref: href }).success, false, href);
+  assert.equal(settingsSchema.safeParse({ ...DEFAULT_SETTINGS, announcementOn: true }).success, false);
+  const twice = [DEFAULT_SETTINGS.home[0], DEFAULT_SETTINGS.home[0]];
+  assert.equal(settingsSchema.safeParse({ ...DEFAULT_SETTINGS, home: twice }).success, false);
+});
+
+test("saved settings keep their order and gain new home sections", () => {
+  const home = [{ ...DEFAULT_SETTINGS.home[2], visible: false }, DEFAULT_SETTINGS.home[0]];
+  const merged = withDefaults({ name: "Club", home });
+  assert.equal(merged.name, "Club");
+  assert.deepEqual(merged.home.slice(0, 2), home);
+  assert.equal(merged.home.length, DEFAULT_SETTINGS.home.length);
 });

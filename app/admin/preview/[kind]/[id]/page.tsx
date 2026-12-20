@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleView } from "@/components/article";
 import { EventView } from "@/components/event";
+import { MemberCard } from "@/components/member";
+import { ProjectView } from "@/components/project";
 import { SiteShell } from "@/components/site-shell";
 import { UpdateItem } from "@/components/update";
 import { getContent, parseKind } from "@/lib/admin";
@@ -28,6 +30,12 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
       <SiteShell>
         {content.kind === "articles" && <ArticleView article={content.item} />}
         {content.kind === "events" && <EventView event={content.item} now={now} />}
+        {content.kind === "projects" && <ProjectView project={content.item} />}
+        {content.kind === "members" && (
+          <ul className="shell grid pt-12 sm:grid-cols-2 lg:grid-cols-3">
+            <MemberCard member={content.item} />
+          </ul>
+        )}
         {content.kind === "updates" && (
           <ul className="shell pt-12">
             <UpdateItem update={content.item} now={now} featured={content.item.isFeatured} />

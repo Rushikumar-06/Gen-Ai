@@ -1,5 +1,5 @@
 import type { Update } from "@/generated/prisma/client";
-import { UPDATE_CATEGORIES } from "@/lib/content";
+import type { WithCategory } from "@/lib/queries";
 import { deadlineState, formatDate, formatDateTime } from "@/lib/rules";
 import { Tag } from "./ui";
 
@@ -26,7 +26,7 @@ export function UpdateItem({
   now,
   featured = false,
 }: {
-  update: Update;
+  update: WithCategory<Update>;
   now: Date;
   featured?: boolean;
 }) {
@@ -39,10 +39,7 @@ export function UpdateItem({
       }
     >
       <div>
-        <Tag
-          id={featured ? "" : update.category}
-          label={UPDATE_CATEGORIES[update.category as keyof typeof UPDATE_CATEGORIES] ?? update.category}
-        />
+        <Tag category={featured ? { ...update.category, color: "gray" } : update.category} />
       </div>
       <div className="flex max-w-3xl flex-col gap-2">
         <h3 className="text-xl leading-snug font-bold">

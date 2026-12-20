@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@/generated/prisma/client";
-import { EVENT_TYPES, REG_STATUSES } from "@/lib/content";
+import { REG_STATUSES } from "@/lib/content";
+import type { WithCategory } from "@/lib/queries";
 import { formatDateTime, formatDay, formatMonth, registrationState } from "@/lib/rules";
 import { Tag } from "./ui";
 
-const typeLabel = (id: string) => EVENT_TYPES[id as keyof typeof EVENT_TYPES] ?? id;
 const isLink = (value: string) => /^https?:\/\/\S+$/.test(value);
 
 export function RegistrationBadge({ event, now }: { event: Event; now: Date }) {
@@ -35,14 +35,14 @@ export function DateBlock({ date, className = "bg-surface" }: { date: Date; clas
   );
 }
 
-export function EventRow({ event, now }: { event: Event; now: Date }) {
+export function EventRow({ event, now }: { event: WithCategory<Event>; now: Date }) {
   return (
     <li className="group relative flex gap-5 border-t border-line py-7 sm:gap-8">
       <DateBlock date={event.startAt} className="bg-surface group-hover:bg-sky" />
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Tag id={event.type} label={typeLabel(event.type)} />
-          <RegistrationBadge event={event} now={now} />
+          <Tag category={event.category} />
+          {event.regMode !== "NONE" && <RegistrationBadge event={event} now={now} />}
         </div>
         <h2 className="text-2xl leading-snug font-bold">
           <Link
@@ -70,12 +70,12 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-export function EventView({ event, now }: { event: Event; now: Date }) {
+export function EventView({ event, now }: { event: WithCategory<Event>; now: Date }) {
   const state = registrationState(event, now);
   return (
     <article className="shell grid gap-x-16 gap-y-10 pt-10 sm:pt-16 lg:grid-cols-[1fr_22rem]">
       <div>
-        <Tag id={event.type} label={typeLabel(event.type)} />
+        <Tag category={event.category} />
         <h1 className="mt-4 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl">
           {event.title}
         </h1>
@@ -110,11 +110,13 @@ export function EventView({ event, now }: { event: Event; now: Date }) {
               event.venue
             )}
           </Detail>
-          <Detail label="Registration">
-            <RegistrationBadge event={event} now={now} />
-          </Detail>
+          {event.regMode !== "NONE" && (
+            <Detail label="Registration">
+              <RegistrationBadge event={event} now={now} />
+            </Detail>
+          )}
         </dl>
-        {state === "OPEN" && event.registrationUrl ? (
+        {event.regMode === "NONE" ? null : state === "OPEN" && event.registrationUrl ? (
           <a className="button" href={event.registrationUrl} target="_blank" rel="noopener noreferrer">
             Register
             <span className="sr-only"> (opens in a new tab)</span>

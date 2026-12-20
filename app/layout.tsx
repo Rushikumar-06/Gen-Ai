@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Literata, Schibsted_Grotesk } from "next/font/google";
+import { getSettings } from "@/lib/queries";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
@@ -12,12 +13,15 @@ const literata = Literata({
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
-  title: { default: "GenAI Club", template: "%s | GenAI Club" },
-  description:
-    "Tutorials, hackathon deadlines and events from a student club that learns generative AI by building with it.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { name, description, shareImageUrl } = await getSettings();
+  return {
+    metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+    title: { default: name, template: `%s | ${name}` },
+    description,
+    openGraph: { siteName: name, type: "website", images: shareImageUrl ? [shareImageUrl] : undefined },
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

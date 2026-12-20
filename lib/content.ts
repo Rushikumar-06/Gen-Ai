@@ -1,33 +1,38 @@
-export const KINDS = ["articles", "updates", "events"] as const;
+export const KINDS = ["articles", "updates", "events", "projects", "members"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const KIND_LABELS: Record<Kind, { one: string; many: string }> = {
   articles: { one: "article", many: "Articles" },
   updates: { one: "update", many: "Updates" },
   events: { one: "event", many: "Events" },
+  projects: { one: "project", many: "Projects" },
+  members: { one: "team member", many: "Team" },
 };
 
-export const ARTICLE_CATEGORIES = {
-  AI_ML: "AI/ML",
-  WEB_DEV: "Web Dev",
-  CYBERSECURITY: "Cybersecurity",
-  OTHER: "Other",
+export const CATEGORY_KINDS = {
+  ARTICLE: "Article categories",
+  UPDATE: "Update categories",
+  EVENT: "Event types",
+};
+export type CategoryKind = keyof typeof CATEGORY_KINDS;
+
+export const CATEGORY_KIND_OF: Partial<Record<Kind, CategoryKind>> = {
+  articles: "ARTICLE",
+  updates: "UPDATE",
+  events: "EVENT",
 };
 
-export const UPDATE_CATEGORIES = {
-  HACKATHON: "Hackathons",
-  COMPETITION: "Competitions",
-  GENAI: "GenAI",
-  NEWS: "News",
-  OPPORTUNITY: "Opportunities",
+export const COLORS = {
+  blue: { label: "Blue", className: "bg-sky" },
+  green: { label: "Green", className: "bg-mint" },
+  yellow: { label: "Yellow", className: "bg-yellow" },
+  orange: { label: "Orange", className: "bg-peach" },
+  red: { label: "Red", className: "bg-pink" },
+  gray: { label: "Gray", className: "bg-surface" },
 };
+export type Color = keyof typeof COLORS;
 
-export const EVENT_TYPES = {
-  HACKATHON: "Hackathon",
-  WORKSHOP: "Workshop",
-  SEMINAR: "Seminar",
-  OTHER: "Other",
-};
+export const colorClass = (color: string) => COLORS[color as Color]?.className ?? COLORS.gray.className;
 
 export const REG_STATUSES = {
   OPEN: "Open",
@@ -35,24 +40,25 @@ export const REG_STATUSES = {
   COMPLETED: "Completed",
 };
 
-export const TINTS: Record<string, string> = {
-  AI_ML: "bg-sky",
-  WEB_DEV: "bg-mint",
-  CYBERSECURITY: "bg-lilac",
-  HACKATHON: "bg-peach",
-  COMPETITION: "bg-lilac",
-  GENAI: "bg-sky",
-  NEWS: "bg-mint",
-  OPPORTUNITY: "bg-yellow",
-  WORKSHOP: "bg-sky",
-  SEMINAR: "bg-mint",
-  OTHER: "bg-pink",
+export const REG_MODES = {
+  NONE: "No registration",
+  LINK: "Link to another site",
 };
 
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "url" | "textarea" | "markdown" | "select" | "datetime" | "image" | "checkbox";
+  type:
+    | "text"
+    | "url"
+    | "number"
+    | "textarea"
+    | "markdown"
+    | "select"
+    | "category"
+    | "datetime"
+    | "image"
+    | "checkbox";
   required?: boolean;
   help?: string;
   options?: Record<string, string>;
@@ -70,7 +76,7 @@ export const FIELDS: Record<Kind, Field[]> = {
     { name: "title", label: "Title", type: "text", required: true },
     { name: "description", label: "Short description", type: "textarea", required: true, help: "Shown on the article list and in search results." },
     { name: "body", label: "Article", type: "markdown", required: true },
-    { name: "category", label: "Category", type: "select", required: true, options: ARTICLE_CATEGORIES },
+    { name: "categoryId", label: "Category", type: "category", required: true },
     { name: "author", label: "Author", type: "text", required: true },
     { name: "coverUrl", label: "Cover image", type: "image" },
     slug,
@@ -78,7 +84,7 @@ export const FIELDS: Record<Kind, Field[]> = {
   updates: [
     { name: "title", label: "Title", type: "text", required: true },
     { name: "description", label: "Short description", type: "textarea", required: true },
-    { name: "category", label: "Category", type: "select", required: true, options: UPDATE_CATEGORIES },
+    { name: "categoryId", label: "Category", type: "category", required: true },
     { name: "source", label: "Source", type: "text", required: true, help: "Who published it, for example Devfolio or Kaggle." },
     { name: "externalUrl", label: "Link", type: "url", required: true },
     { name: "deadline", label: "Deadline", type: "datetime", help: "India time. Leave empty if there isn't one." },
@@ -87,15 +93,148 @@ export const FIELDS: Record<Kind, Field[]> = {
   events: [
     { name: "title", label: "Name", type: "text", required: true },
     { name: "description", label: "Description", type: "textarea", required: true },
-    { name: "type", label: "Type", type: "select", required: true, options: EVENT_TYPES },
+    { name: "categoryId", label: "Type", type: "category", required: true },
     { name: "startAt", label: "Starts", type: "datetime", required: true, help: "India time." },
     { name: "endAt", label: "Ends", type: "datetime", help: "India time. If empty, the event moves to Past the day after it starts." },
     { name: "venue", label: "Venue or online link", type: "text", required: true },
     { name: "eligibility", label: "Who can take part", type: "textarea" },
     { name: "requirements", label: "What to bring or know", type: "textarea" },
-    { name: "regStatus", label: "Registration", type: "select", required: true, options: REG_STATUSES },
-    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed while registration is open." },
+    { name: "regMode", label: "How people register", type: "select", required: true, options: REG_MODES },
+    { name: "regStatus", label: "Registration status", type: "select", required: true, options: REG_STATUSES },
+    { name: "registrationUrl", label: "Registration link", type: "url", help: "Needed when registration is open on another site." },
     { name: "posterUrl", label: "Poster", type: "image" },
     slug,
   ],
+  projects: [
+    { name: "title", label: "Name", type: "text", required: true },
+    { name: "description", label: "Short description", type: "textarea", required: true },
+    { name: "builders", label: "Built by", type: "text", required: true, help: "Names separated by commas." },
+    { name: "body", label: "Full write-up", type: "markdown" },
+    { name: "coverUrl", label: "Screenshot or photo", type: "image" },
+    { name: "demoUrl", label: "Live demo", type: "url" },
+    { name: "repoUrl", label: "Source code", type: "url" },
+    slug,
+  ],
+  members: [
+    { name: "name", label: "Name", type: "text", required: true },
+    { name: "role", label: "Role in the club", type: "text", required: true },
+    { name: "bio", label: "Short bio", type: "textarea" },
+    { name: "photoUrl", label: "Photo", type: "image" },
+    { name: "linkedinUrl", label: "LinkedIn", type: "url" },
+    { name: "githubUrl", label: "GitHub", type: "url" },
+    { name: "websiteUrl", label: "Website", type: "url" },
+    { name: "position", label: "Order on the page", type: "number", help: "Lower numbers come first." },
+  ],
 };
+
+export const HOME_SECTIONS = {
+  event: "Next event",
+  deadlines: "Deadlines coming up",
+  articles: "Latest articles",
+  projects: "Projects",
+  team: "Team",
+};
+export type HomeSection = keyof typeof HOME_SECTIONS;
+
+export const SOCIALS = {
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  github: "GitHub",
+  discord: "Discord",
+  whatsapp: "WhatsApp",
+  youtube: "YouTube",
+  x: "X",
+};
+
+export const DEFAULT_SETTINGS = {
+  name: "GenAI Club",
+  description:
+    "Tutorials, hackathon deadlines and events from a student club that learns generative AI by building with it.",
+  logoUrl: "",
+  shareImageUrl: "",
+  headline: "Learn generative AI by building with it.",
+  intro:
+    "We’re a student club. We run hackathons and workshops, write up what we learn, and keep track of competitions worth entering.",
+  primaryLabel: "See events",
+  primaryHref: "/events",
+  secondaryLabel: "Read articles",
+  secondaryHref: "/blog",
+  announcementOn: false,
+  announcementText: "",
+  announcementHref: "",
+  about: "",
+  privacy: "",
+  footerText: "A student club for people who build with generative AI.",
+  email: "",
+  instagram: "",
+  linkedin: "",
+  github: "",
+  discord: "",
+  whatsapp: "",
+  youtube: "",
+  x: "",
+  home: (Object.keys(HOME_SECTIONS) as HomeSection[]).map((id) => ({
+    id,
+    title: HOME_SECTIONS[id],
+    visible: true,
+  })),
+  menu: [
+    { label: "Articles", href: "/blog", visible: true },
+    { label: "Updates", href: "/updates", visible: true },
+    { label: "Events", href: "/events", visible: true },
+  ],
+};
+export type SiteSettings = typeof DEFAULT_SETTINGS;
+
+export function withDefaults(saved: Partial<SiteSettings> | null | undefined): SiteSettings {
+  const merged = { ...DEFAULT_SETTINGS, ...saved };
+  const known = merged.home.filter(({ id }) => id in HOME_SECTIONS);
+  const missing = DEFAULT_SETTINGS.home.filter(({ id }) => !known.some((section) => section.id === id));
+  return { ...merged, home: [...known, ...missing] };
+}
+
+export const SETTINGS_FIELDS: { title: string; help?: string; fields: Field[] }[] = [
+  {
+    title: "Club",
+    fields: [
+      { name: "name", label: "Club name", type: "text", required: true },
+      { name: "description", label: "Description for search results", type: "textarea", required: true },
+      { name: "logoUrl", label: "Logo", type: "image", help: "Without one, the site shows the club name." },
+      { name: "shareImageUrl", label: "Share image", type: "image", help: "Shown when a page without its own image is shared. 1200 by 630 works best." },
+    ],
+  },
+  {
+    title: "Top of the home page",
+    fields: [
+      { name: "headline", label: "Headline", type: "text", required: true },
+      { name: "intro", label: "Introduction", type: "textarea", required: true },
+      { name: "primaryLabel", label: "Main button text", type: "text" },
+      { name: "primaryHref", label: "Main button link", type: "text", help: "A page such as /events, or a full https:// link." },
+      { name: "secondaryLabel", label: "Second button text", type: "text" },
+      { name: "secondaryHref", label: "Second button link", type: "text" },
+    ],
+  },
+  {
+    title: "Announcement bar",
+    fields: [
+      { name: "announcementOn", label: "Show the announcement at the top of every page", type: "checkbox" },
+      { name: "announcementText", label: "Announcement", type: "text" },
+      { name: "announcementHref", label: "Announcement link", type: "text" },
+    ],
+  },
+  {
+    title: "Pages",
+    fields: [
+      { name: "about", label: "About the club", type: "markdown" },
+      { name: "privacy", label: "Privacy policy", type: "markdown" },
+    ],
+  },
+  {
+    title: "Contact and footer",
+    fields: [
+      { name: "footerText", label: "Footer text", type: "text" },
+      { name: "email", label: "Contact email", type: "text", help: "Shown publicly." },
+      ...Object.entries(SOCIALS).map(([name, label]): Field => ({ name, label, type: "url" })),
+    ],
+  },
+];
