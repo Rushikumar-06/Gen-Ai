@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCards, authorHref, ArticleView } from "@/components/article";
 import { Avatar } from "@/components/avatar";
+import { Contents } from "@/components/contents";
 import { Share } from "@/components/share";
 import { JsonLd, Page } from "@/components/ui";
 import { outline } from "@/lib/markdown";
@@ -57,7 +58,7 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
       />
       <div aria-hidden className="progress" />
       <ArticleView article={article}>
-        <aside className="grid gap-9 lg:sticky lg:top-8">
+        <aside className="lift grid gap-9 lg:sticky lg:top-8">
           <div className="panel flex items-center gap-4">
             <Avatar name={article.author} size={52} />
             <div className="min-w-0">
@@ -67,23 +68,7 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
               </Link>
             </div>
           </div>
-          {headings.length > 1 && (
-            <nav aria-label="On this page" className="max-lg:hidden">
-              <h2 className="heading mb-3 text-lg">On this page</h2>
-              <ul className="border-l">
-                {headings.map(({ id, text }, i) => (
-                  <li key={id + i}>
-                    <a
-                      href={`#${id}`}
-                      className="-ml-px block border-l border-transparent py-1.5 pl-4 text-muted transition-colors hover:border-accent hover:text-ink"
-                    >
-                      {text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          {headings.length > 1 && <Contents headings={headings} />}
           <Share url={url} title={article.title} />
         </aside>
       </ArticleView>

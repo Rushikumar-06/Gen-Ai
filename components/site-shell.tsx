@@ -3,6 +3,7 @@ import { SOCIALS } from "@/lib/content";
 import { getSettings } from "@/lib/queries";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
+import { Wave } from "./motion";
 import { SearchButton, SearchDialog } from "./search";
 import { BottomNav, CollapseMenu, SideNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
@@ -82,7 +83,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>
-          <div aria-hidden className="wave" />
+          <Wave />
           <footer className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 pt-4 text-[0.9375rem] text-muted">
             <p className="max-w-xl">{settings.footerText}</p>
             <ul className="flex flex-wrap gap-x-5">

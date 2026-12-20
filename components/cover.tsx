@@ -7,6 +7,7 @@ export function Cover({
   sizes,
   className = "",
   eager = false,
+  drift = false,
   morph,
 }: {
   src: string;
@@ -14,11 +15,12 @@ export function Cover({
   sizes: string;
   className?: string;
   eager?: boolean;
+  drift?: boolean;
   morph?: string;
 }) {
   const frame = (
     <span className={`cover ${className}`}>
-      <Image src={src} alt={alt} fill sizes={sizes} preload={eager} className="zoom object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} preload={eager} className={`${drift ? "drift" : "zoom"} object-cover`} />
     </span>
   );
   return morph ? (

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Icon, iconFor } from "./icon";
+import { Mark } from "./mark";
 
 export type NavItem = { href: string; label: string; count?: number };
 export type NavGroup = { title?: string; links: NavItem[] };
@@ -23,33 +24,13 @@ function Count({ value, className }: { value?: number; className: string }) {
   );
 }
 
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
 export function SideNav({ groups }: { groups: NavGroup[] }) {
   const active = useActive();
   const path = usePathname();
-  const nav = useRef<HTMLElement>(null);
-  const mark = useRef<HTMLSpanElement>(null);
-
-  useBeforePaint(() => {
-    const place = () => {
-      const link = nav.current?.querySelector<HTMLElement>("[aria-current]");
-      if (!mark.current) return;
-      if (!link) return mark.current.removeAttribute("data-ready");
-      mark.current.style.transform = `translateY(${link.offsetTop}px)`;
-      mark.current.style.height = `${link.offsetHeight}px`;
-      mark.current.getBoundingClientRect();
-      mark.current.dataset.ready = "";
-    };
-    place();
-    const watcher = new ResizeObserver(place);
-    if (nav.current) watcher.observe(nav.current);
-    return () => watcher.disconnect();
-  }, [path]);
 
   return (
-    <nav ref={nav} aria-label="Main" className="nav-list">
-      <span ref={mark} aria-hidden className="nav-mark" />
+    <nav aria-label="Main" className="nav-list">
+      <Mark on={path} />
       {groups.map(({ title, links }, i) => (
         <Fragment key={title ?? i}>
           {title && <h2 className="nav-title mt-5 mb-1 px-3 text-sm text-muted">{title}</h2>}

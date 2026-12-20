@@ -172,17 +172,6 @@
   .link {
     @apply font-semibold text-accent underline decoration-1 underline-offset-4 hover:decoration-2;
   }
-  .draw {
-    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
-    transition:
-      background-size 0.35s var(--ease),
-      color 0.18s;
-  }
-  .draw:hover,
-  .group:hover .draw {
-    background-size: 100% 1px;
-    color: var(--accent);
-  }
   .input {
     @apply block min-h-11 w-full rounded-lg border border-control bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted aria-invalid:border-danger;
     transition: border-color 0.18s;
@@ -395,17 +384,35 @@
     border-bottom: 1px solid var(--line);
   }
   .section {
-    border-top: 1px solid var(--line);
+    background: linear-gradient(var(--line), var(--line)) 0 0 / calc(var(--grow, 1) * 100%) 1px no-repeat;
   }
   .mesh {
+    --grid: var(--line);
     position: absolute;
     inset: 0;
     z-index: -1;
-    background:
-      linear-gradient(var(--line) 1px, transparent 1px) 0 -1px / 100% 3rem,
-      linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / 3rem 100%;
     mask: radial-gradient(62% 130% at 100% 0, #000, transparent);
     pointer-events: none;
+  }
+  .mesh,
+  .mesh::after {
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 -1px / 100% 3rem,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px 0 / 3rem 100%;
+  }
+  .mesh::after {
+    --grid: var(--accent);
+    content: "";
+    position: absolute;
+    inset: 0;
+    mask: radial-gradient(11rem circle at calc(var(--x, 50%) - var(--gutter) / 2) var(--y, 0%), #000, transparent);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  @media (hover: hover) {
+    .head:hover > .mesh::after {
+      opacity: 0.8;
+    }
   }
   .hero {
     position: relative;
@@ -443,6 +450,7 @@
     background: url("/wave.svg") 0 0 / 100% 100% no-repeat;
   }
   .ribbon-text {
+    display: inline-block;
     background: linear-gradient(95deg, #3f8cff, #533afd 24%, #e23fe2 50%, #ff4f5e 74%, #ff9d2e);
     background-clip: text;
     color: transparent;
@@ -572,12 +580,14 @@
     :is(.head, .section)::after {
       content: "";
       position: absolute;
-      top: -6px;
+      top: -5px;
       width: 11px;
       height: 11px;
       background:
         linear-gradient(var(--plus), var(--plus)) 50% 0 / 1px 100% no-repeat,
         linear-gradient(var(--plus), var(--plus)) 0 50% / 100% 1px no-repeat;
+      rotate: calc(var(--turn, 0) * 1deg);
+      scale: var(--grow, 1);
     }
     .head::before,
     .head::after {
@@ -703,18 +713,67 @@
     display: grid;
     gap: 0.125rem;
   }
-  .nav-mark {
+  .mark {
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0 auto auto 0;
     border-radius: 0.5rem;
     background: var(--accent-soft);
     opacity: 0;
+    pointer-events: none;
   }
-  .nav-mark[data-ready] {
+  .mark[data-ready] {
     opacity: 1;
     transition:
-      transform 0.36s var(--ease),
-      height 0.36s var(--ease);
+      transform 0.42s var(--ease),
+      width 0.42s var(--ease),
+      height 0.42s var(--ease);
+  }
+  .mark-line {
+    left: -1px;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+    background: none;
+  }
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 0.25rem;
+    margin-inline: -1.25rem;
+    padding: 0.25rem 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-link {
+    position: relative;
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 0.5rem;
+    padding-inline: 1rem;
+    color: var(--muted);
+    font-weight: 560;
+    transition:
+      color 0.18s,
+      background-color 0.18s;
+  }
+  .tab-link:hover {
+    background: var(--sunken);
+    color: var(--ink);
+  }
+  .tab-link:is([aria-current], [aria-selected="true"]) {
+    background: none;
+    color: var(--accent);
+  }
+  .mark:not([data-ready]) ~ .tab-link:is([aria-current], [aria-selected="true"]) {
+    background: var(--accent-soft);
+  }
+  @media (min-width: 48rem) {
+    .tabs {
+      flex-wrap: wrap;
+      margin-inline: -0.25rem;
+      padding-inline: 0.25rem;
+    }
   }
   .nav-link {
     position: relative;
@@ -742,7 +801,7 @@
     color: var(--accent);
     font-weight: 580;
   }
-  .nav-mark:not([data-ready]) ~ ul .nav-link[aria-current] {
+  .mark:not([data-ready]) ~ ul .nav-link[aria-current] {
     background: var(--accent-soft);
   }
   .nav-title {
@@ -824,37 +883,53 @@
   }
 }
 
-.ease-in > * {
-  animation: ease-up 0.7s var(--ease) calc(var(--i, 0) * 90ms) both;
+.lift,
+.finder li,
+.rise > :nth-child(-n + 6),
+.content > main .list:not([role="status"] *) {
+  animation: lift 0.85s var(--ease) backwards;
 }
-@keyframes ease-up {
-  from {
-    opacity: 0;
-    translate: 0 1.25rem;
-  }
+.rise > :nth-child(-n + 6) {
+  animation-delay: calc(sibling-index() * 60ms);
 }
-@supports (animation-timeline: view()) {
-  .rise > * {
-    animation: rise-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 45%;
-  }
+.finder li {
+  animation-duration: 0.4s;
+  animation-delay: calc(sibling-index() * 25ms);
 }
-@keyframes rise-in {
+main.content :is(.head > *, .panel, .list > li, .list > ul > li):not(form *) {
+  animation: lift-small 0.28s var(--ease) backwards;
+}
+@keyframes lift {
   from {
     translate: 0 2.5rem;
   }
 }
-@supports (animation-timeline: view()) {
-  .wave {
-    animation: swell linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 100%;
+@keyframes lift-small {
+  from {
+    translate: 0 0.625rem;
   }
 }
-@keyframes swell {
-  from {
-    transform: scaleY(0.35);
+.line-mask {
+  margin-bottom: -0.2em;
+  padding-bottom: 0.2em;
+}
+.word-mask {
+  margin: 0 -0.05em -0.2em;
+  padding: 0 0.05em 0.2em;
+  clip-path: inset(0.1em 0);
+}
+.word {
+  text-shadow: 0 1.6lh;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-enter] {
+    visibility: hidden;
+    animation: show 0s 3s forwards;
+  }
+}
+@keyframes show {
+  to {
+    visibility: visible;
   }
 }
 
@@ -867,15 +942,55 @@
   transform: scaleX(0);
   transform-origin: 0 0;
 }
-@supports (animation-timeline: scroll()) {
-  .progress {
-    animation: progress linear both;
-    animation-timeline: scroll(root);
+
+.draw path {
+  animation: draw 1.3s cubic-bezier(0.5, 0, 0.15, 1) 0.15s backwards;
+}
+.draw-list svg path {
+  animation: draw 0.9s cubic-bezier(0.5, 0, 0.15, 1) 0.5s backwards;
+}
+@media (hover: hover) {
+  .nav-link:hover svg path {
+    animation: draw 0.6s cubic-bezier(0.5, 0, 0.15, 1);
   }
-  @keyframes progress {
-    to {
-      transform: scaleX(1);
-    }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .drift {
+    transform: scale(1.12);
+  }
+  .ribbon {
+    animation: pour 1.5s cubic-bezier(0.3, 0, 0.1, 1) backwards;
+  }
+  .ribbon-text {
+    background-size: 220% 100%;
+    animation: flow 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes pour {
+  from {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 160%);
+  }
+}
+@keyframes flow {
+  to {
+    background-position: 100% 0;
   }
 }
 
@@ -895,21 +1010,70 @@
   border-radius: 1rem;
   background: var(--surface);
 }
-dialog::backdrop {
-  background: rgb(11 21 51 / 0.45);
+dialog {
+  --away: 0 1.5rem;
+  --faint: 0;
+  opacity: var(--faint);
+  translate: var(--away);
+}
+dialog.sheet {
+  --away: 0 100%;
+  --faint: 1;
 }
 dialog[open] {
-  animation: rise 0.32s var(--ease);
+  opacity: 1;
+  translate: none;
+}
+dialog[open],
+dialog[open]::backdrop {
+  transition:
+    opacity 0.25s,
+    translate 0.42s var(--ease);
+}
+dialog::backdrop {
+  background: rgb(11 21 51 / 0.45);
+  opacity: 0;
 }
 dialog[open]::backdrop {
-  animation: appear 0.2s;
+  opacity: 1;
 }
-@keyframes rise {
-  from {
-    transform: translateY(1.5rem);
+@starting-style {
+  dialog[open] {
+    opacity: var(--faint);
+    translate: var(--away);
+  }
+  dialog[open]::backdrop {
     opacity: 0;
   }
 }
+@supports (overlay: auto) {
+  dialog,
+  dialog::backdrop {
+    transition:
+      opacity 0.2s,
+      translate 0.28s ease-in,
+      overlay 0.28s allow-discrete,
+      display 0.28s allow-discrete;
+  }
+}
+
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  .more {
+    interpolate-size: allow-keywords;
+  }
+  .more::details-content {
+    height: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.5rem;
+    transition:
+      height 0.4s var(--ease),
+      content-visibility 0.4s allow-discrete;
+  }
+  .more[open]::details-content {
+    height: auto;
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;
@@ -943,8 +1107,51 @@ dialog[open]::backdrop {
     appear 0.22s ease-out 0.08s both,
     settle 0.36s var(--ease) 0.08s both;
 }
+::view-transition-old(.forward),
+::view-transition-new(.back) {
+  --from: -3.5rem;
+}
+::view-transition-new(.forward),
+::view-transition-old(.back) {
+  --from: 3.5rem;
+}
+::view-transition-old(.forward),
+::view-transition-old(.back) {
+  animation:
+    appear 0.15s ease-in reverse both,
+    slide 0.42s var(--ease) reverse both;
+}
+::view-transition-new(.forward),
+::view-transition-new(.back) {
+  animation:
+    appear 0.22s ease-out 0.08s both,
+    slide 0.5s var(--ease) both;
+}
+@keyframes slide {
+  from {
+    translate: var(--from);
+  }
+}
+::view-transition-group(.row) {
+  animation-duration: 0.36s;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(.row) {
+  display: none;
+}
+::view-transition-new(.row) {
+  animation: none;
+}
+:root[data-swap] :is(.sidebar, .topbar, .bottombar) {
+  view-transition-name: none;
+}
+:root[data-swap]::view-transition-old(root),
+:root[data-swap]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 ::view-transition-group(.morph) {
-  animation-duration: 0.42s;
+  animation-duration: 0.5s;
   animation-timing-function: var(--ease);
 }
 ::view-transition-old(.morph),
@@ -973,9 +1180,12 @@ dialog[open]::backdrop {
   .progress {
     display: none;
   }
-  .rise > *,
-  .wave {
-    animation: none;
+}
+
+@media print {
+  .ribbon-text {
+    background: none;
+    color: inherit;
   }
 }
 

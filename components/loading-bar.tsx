@@ -35,7 +35,7 @@ function Bar() {
       start(url);
     };
     const onMove = ({ target, clientX, clientY }: PointerEvent) => {
-      const box = (target as Element).closest?.<HTMLElement>(".panel, .list, .floating");
+      const box = (target as Element).closest?.<HTMLElement>(".panel, .list, .floating, .head");
       if (!box) return;
       const { left, top } = box.getBoundingClientRect();
       box.style.setProperty("--x", `${clientX - left}px`);

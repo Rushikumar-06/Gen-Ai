@@ -26,15 +26,17 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
   }[status];
 
   return (
-    <Page>
+    <Page key={status}>
       <header className="head">
         <span aria-hidden className="mesh" />
         <Icon
           name={status === "CONFIRMED" ? "check" : status === "WAITLISTED" ? "clock" : "close"}
-          className={`mb-4 size-12 ${status === "CONFIRMED" ? "text-good" : status === "WAITLISTED" ? "text-hot" : "text-muted"}`}
+          className={`draw mb-4 size-12 ${status === "CONFIRMED" ? "text-good" : status === "WAITLISTED" ? "text-hot" : "text-muted"}`}
         />
-        <h1 className="title text-[clamp(2.5rem,5vw,4.25rem)]">{heading}</h1>
-        <p className="mt-4 max-w-2xl text-lg break-words text-muted">
+        <h1 data-enter="lines" className="title text-[clamp(2.5rem,5vw,4.25rem)]">
+          {heading}
+        </h1>
+        <p data-enter="lines" className="mt-4 max-w-2xl text-lg break-words text-muted">
           {status === "CONFIRMED" && `${name}, you’re registered as ${email}.`}
           {status === "WAITLISTED" &&
             `${name}, you’re number ${position} in line. If someone cancels, this page will show that you have a seat.`}
@@ -42,10 +44,10 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
         </p>
       </header>
       <div className="columns">
-        <section className="panel sm:p-8">
+        <section className="lift panel sm:p-8">
           <h2 className="heading mb-5 text-2xl">
             {live ? (
-              <Link href={`/events/${event.slug}`} className="draw">
+              <Link href={`/events/${event.slug}`} className="hop">
                 {event.title}
               </Link>
             ) : (
@@ -56,7 +58,7 @@ export default async function RegistrationPage({ params }: PageProps<"/registrat
         </section>
 
         {status !== "CANCELLED" && !past && (
-          <aside className="grid gap-8">
+          <aside className="lift grid gap-8">
             <section>
               <h2 className="heading text-lg">Save this page</h2>
               <p className="mt-1 mb-4 text-muted">

@@ -5,7 +5,7 @@ import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { Icon } from "./icon";
 import { Markdown } from "./markdown";
-import { Path } from "./ui";
+import { FORWARD, Path } from "./ui";
 
 export const builderNames = (names: string) =>
   names
@@ -53,8 +53,8 @@ export function ProjectCards({
             />
             <div className="flex flex-1 flex-col gap-1.5 pt-5">
               <Heading className="heading text-[1.375rem] break-words">
-                <Link href={`/projects/${project.slug}`} className="after:absolute after:inset-0">
-                  <span className="draw">{project.title}</span>
+                <Link href={`/projects/${project.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
+                  <span className="hop">{project.title}</span>
                 </Link>
               </Heading>
               <p className="line-clamp-2 text-muted">{project.description}</p>
@@ -94,8 +94,10 @@ export function ProjectView({ project, children }: { project: WithPhoto<Project>
       <header className="head">
         <span aria-hidden className="mesh" />
         <Path href="/projects" label="Projects" />
-        <h1 className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{project.title}</h1>
-        <p className="mt-5 max-w-3xl text-xl text-muted">{project.description}</p>
+        <h1 data-enter="lines" className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{project.title}</h1>
+        <p data-enter="lines" className="mt-5 max-w-3xl text-xl text-muted">
+          {project.description}
+        </p>
       </header>
       <div className="columns">
         <div className="column">
@@ -104,6 +106,7 @@ export function ProjectView({ project, children }: { project: WithPhoto<Project>
             alt={project.coverUrl ? `Screenshot of ${project.title}` : ""}
             morph={project.id}
             eager
+            drift={!project.coverUrl}
             sizes="(min-width: 1024px) 60vw, 92vw"
           />
           {project.body && (
@@ -112,7 +115,7 @@ export function ProjectView({ project, children }: { project: WithPhoto<Project>
             </div>
           )}
         </div>
-        <aside className="grid gap-8 lg:sticky lg:top-8">
+        <aside className="lift grid gap-8 lg:sticky lg:top-8">
           <div className="panel grid gap-5">
             <div>
               <h2 className="heading mb-3 text-lg">Built by</h2>

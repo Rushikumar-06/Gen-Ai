@@ -11,7 +11,7 @@ export default async function LoginPage() {
   if (await getAdmin()) redirect("/admin");
   return (
     <Gate>
-      <h1 className="title text-5xl">Admin sign in</h1>
+      <h1 data-enter="lines" className="title text-5xl">Admin sign in</h1>
       <LoginForm />
       <p className="mt-6 text-muted">Forgot your password? Ask an owner for a reset link.</p>
       <p className="mt-6">

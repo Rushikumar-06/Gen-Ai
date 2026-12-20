@@ -1,4 +1,5 @@
 import { Logo } from "./brand";
+import { Motion } from "./motion";
 
 export function Gate({ children }: { children: React.ReactNode }) {
   return (
@@ -11,7 +12,7 @@ export function Gate({ children }: { children: React.ReactNode }) {
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col justify-center px-5 pt-56 pb-16 lg:pt-16">
         <Logo className="mb-8 size-10" />
-        {children}
+        <Motion>{children}</Motion>
       </div>
     </main>
   );

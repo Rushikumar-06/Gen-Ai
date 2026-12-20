@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { colorOf } from "@/lib/content";
 import { Icon, type IconName } from "./icon";
+import { Mark } from "./mark";
+import { Motion } from "./motion";
 
 export const one = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
@@ -16,10 +18,14 @@ export function href(path: string, params: Record<string, string | number | unde
   return query.size ? `${path}?${query}` : path;
 }
 
+export const FORWARD = ["forward"];
+const BACK = ["back"];
+const TURN = { forward: "forward", back: "back", default: "page" };
+
 export function Page({ children }: { children: React.ReactNode }) {
   return (
-    <ViewTransition enter="page" exit="page" default="none">
-      <div>{children}</div>
+    <ViewTransition enter={TURN} exit={TURN} default="none">
+      <Motion>{children}</Motion>
     </ViewTransition>
   );
 }
@@ -40,14 +46,15 @@ export function Tabs({
   items: { href: string; label: string; active: boolean }[];
 }) {
   return (
-    <nav aria-label={label} className="-mx-5 flex gap-1 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:-mx-1 md:flex-wrap md:px-1">
+    <nav aria-label={label} className="tabs">
+      <Mark on={items.find(({ active }) => active)?.href} />
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           scroll={false}
-          className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-4 font-semibold transition-colors ${item.active ? "bg-accent-soft text-accent" : "text-muted hover:bg-sunken hover:text-ink"}`}
+          className="tab-link"
         >
           {item.label}
         </Link>
@@ -103,8 +110,14 @@ export function PageIntro({
     <header className="head flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
       <span aria-hidden className="mesh" />
       <div className="min-w-0">
-        <h1 className="title text-[clamp(2.5rem,5vw,4.25rem)] break-words">{title}</h1>
-        {children && <p className="mt-4 max-w-2xl text-lg text-muted">{children}</p>}
+        <h1 data-enter="lines" className="title text-[clamp(2.5rem,5vw,4.25rem)] break-words">
+          {title}
+        </h1>
+        {children && (
+          <p data-enter="lines" className="mt-4 max-w-2xl text-lg text-muted">
+            {children}
+          </p>
+        )}
       </div>
       {tools}
     </header>
@@ -116,6 +129,7 @@ export function Path({ href, label, children }: { href: string; label: string; c
     <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-3 text-[0.9375rem]">
       <Link
         href={href}
+        transitionTypes={BACK}
         className="group inline-flex min-h-11 items-center gap-2 font-semibold text-muted transition-colors hover:text-ink"
       >
         <Icon name="back" className="size-4 transition-transform group-hover:-translate-x-1" />

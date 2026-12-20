@@ -4,6 +4,7 @@ export const RIBBON_SHADER = `precision highp float;
 uniform vec2 size;
 uniform float time;
 uniform float strip;
+uniform vec3 touch;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){
   vec2 i=floor(p),f=fract(p);
@@ -22,6 +23,9 @@ void main(){
   vec2 p=gl_FragCoord.xy/size;
   float x=p.x;
   vec4 sum=vec4(0.);
+  float rest=strip>.5?.98-.34*x:1.22-1.02*smoothstep(.30,1.22,x);
+  float bend=touch.z*clamp(.5*(touch.y-rest),-.24,.24)*exp(-16.*(x-touch.x)*(x-touch.x));
+  if(bend<0.)bend*=smoothstep(.52,.70,x);
   for(int i=0;i<3;i++){
     float q=float(i);
     float wave=.07*sin(x*5.2+time*.22+q*1.3)+.045*sin(x*9.-time*.17+q*2.1);
@@ -35,7 +39,7 @@ void main(){
       edge=1.;
       hue=x*.95;
     }
-    float s=(p.y-centre)/half_;
+    float s=(p.y-centre-bend)/half_;
     float fold=s+.35*sin(s*2.2+x*6.+time*.2+q);
     float a=smoothstep(1.,.95,abs(s))*edge;
     hue+=.16*fold+.07*q+.08*noise(vec2(x*3.+time*.05,q*7.));

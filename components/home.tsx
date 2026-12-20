@@ -6,6 +6,7 @@ import { Avatar } from "./avatar";
 import { Cover } from "./cover";
 import { place, when } from "./event";
 import { Icon } from "./icon";
+import { FORWARD } from "./ui";
 
 export function NextEvent({ event, now }: { event: WithPhoto<WithCategory<Event>>; now: Date }) {
   const open = event.regMode !== "NONE" && registrationState(event, now) === "OPEN";
@@ -24,8 +25,8 @@ export function NextEvent({ event, now }: { event: WithPhoto<WithCategory<Event>
           <span className="ml-3 text-hot">{when(event, now)}</span>
         </p>
         <h2 className="heading mt-1.5 text-[1.4375rem] break-words">
-          <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0">
-            <span className="draw">{event.title}</span>
+          <Link href={`/events/${event.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
+            <span className="hop">{event.title}</span>
           </Link>
         </h2>
         <ul className="mt-3.5 grid gap-2 text-[0.9375rem] text-muted">
@@ -67,11 +68,11 @@ export function HomeSection({
         <h2 className="title text-[clamp(1.75rem,3vw,2.5rem)]">{title}</h2>
         <Link
           href={href}
-          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-accent"
         >
           See all
           <span className="sr-only"> in {title}</span>
-          <Icon name="next" className="size-4 transition-transform group-hover:translate-x-1" />
+          <Icon name="next" className="size-4 transition-transform duration-300 group-hover:translate-x-1.5" />
         </Link>
       </div>
       {children}
@@ -81,7 +82,7 @@ export function HomeSection({
 
 export function TeamRow({ members }: { members: Member[] }) {
   return (
-    <ul className="grid gap-x-8 gap-y-7 min-[28rem]:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+    <ul className="rise grid gap-x-8 gap-y-7 min-[28rem]:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       {members.map((member) => (
         <li key={member.id} className="flex min-w-0 items-center gap-4">
           <Avatar name={member.name} src={member.photoUrl} size={60} />
