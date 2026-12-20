@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #10204a;
+  --color-muted: #4e5b7c;
+  --color-line: #cfd7e6;
+  --color-control: #7784a3;
+  --color-surface: #f1f4fa;
+  --color-danger: #a8172f;
+  --color-sky: #cfe3ff;
+  --color-peach: #ffd7c2;
+  --color-mint: #cdefd6;
+  --color-yellow: #ffe89a;
+  --color-lilac: #e6d3ff;
+  --color-pink: #ffc9dc;
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-serif: var(--font-literata), Georgia, serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 1rem;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-5 py-2 font-semibold text-white hover:bg-[#24376e] disabled:bg-line disabled:text-muted;
+  }
+  .button-quiet {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-surface px-5 py-2 font-semibold hover:bg-sky disabled:text-muted;
+  }
+  .link {
+    @apply font-semibold underline decoration-2 underline-offset-4 hover:bg-yellow;
+  }
+  .input {
+    @apply block w-full rounded-md border border-control bg-white px-3 py-2.5 text-base aria-invalid:border-danger;
+  }
+  .article {
+    @apply font-serif text-[1.1875rem] leading-[1.7] break-words;
+  }
+  .article > * + * {
+    margin-top: 1.25em;
+  }
+  .article :is(h2, h3, h4) {
+    @apply font-sans font-bold leading-tight;
+    margin-top: 2em;
+  }
+  .article h2 {
+    font-size: 1.625rem;
+  }
+  .article h3 {
+    font-size: 1.3125rem;
+  }
+  .article a {
+    @apply underline decoration-2 underline-offset-3 hover:bg-yellow;
+  }
+  .article ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+  .article ol {
+    list-style: decimal;
+    padding-left: 1.6em;
+  }
+  .article li + li {
+    margin-top: 0.4em;
+  }
+  .article blockquote {
+    @apply bg-surface px-6 py-4;
+  }
+  .article code {
+    @apply rounded-sm bg-surface px-1 text-[0.875em];
+  }
+  .article pre {
+    @apply overflow-x-auto rounded-md bg-ink p-5 text-base leading-relaxed text-white;
+  }
+  .article pre code {
+    background: none;
+    padding: 0;
+  }
+  .article img {
+    @apply h-auto max-w-full rounded-md;
+  }
+  .article table {
+    @apply block overflow-x-auto font-sans text-base;
+  }
+  .article :is(th, td) {
+    @apply border-b border-line py-2 pr-6 text-left align-top;
+  }
+}
+
+.token {
+  animation: token-in 1ms linear both;
+  animation-delay: calc(var(--i) * 90ms + 250ms);
+}
+
+@keyframes token-in {
+  from {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token {
+    animation: none;
+  }
+}
