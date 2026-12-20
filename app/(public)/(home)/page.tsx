@@ -8,8 +8,6 @@ import { UpdateList } from "@/components/update";
 import type { HomeSection as SectionId } from "@/lib/content";
 import { getSettings, listArticles, listMembers, listProjects, nextDeadlines, nextEvent } from "@/lib/queries";
 
-const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
-
 export default async function HomePage() {
   const now = new Date();
   const [settings, event, articles, deadlines, projects, members] = await Promise.all([
@@ -43,12 +41,12 @@ export default async function HomePage() {
     <Page>
       <section className={`hero ${showEvent ? "hero-event" : ""}`}>
         <Ribbon />
-        <div className="ease-in">
-          <h1 className="title max-w-[13ch] text-[clamp(2.75rem,5.4vw,6.25rem)]">{settings.headline}</h1>
-          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted 2xl:text-xl" style={step(1)}>
+        <div>
+          <h1 data-enter className="title max-w-[13ch] text-[clamp(2.75rem,5.4vw,6.25rem)]">{settings.headline}</h1>
+          <p data-enter className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted 2xl:text-xl">
             {settings.intro}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3" style={step(2)}>
+          <div data-enter className="mt-8 flex flex-wrap gap-3">
             {settings.primaryLabel && (
               <Link className="button" href={settings.primaryHref}>
                 {settings.primaryLabel}
@@ -62,10 +60,8 @@ export default async function HomePage() {
           </div>
         </div>
         {showEvent && (
-          <div className="ease-in max-lg:mt-12">
-            <div style={step(3)}>
-              <NextEvent event={event} now={now} />
-            </div>
+          <div data-enter="card" className="max-lg:mt-12">
+            <NextEvent event={event} now={now} />
           </div>
         )}
       </section>

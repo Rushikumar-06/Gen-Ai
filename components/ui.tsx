@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { colorOf } from "@/lib/content";
 import { Icon, type IconName } from "./icon";
+import { Motion } from "./motion";
 
 export const one = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
@@ -19,7 +20,7 @@ export function href(path: string, params: Record<string, string | number | unde
 export function Page({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter="page" exit="page" default="none">
-      <div>{children}</div>
+      <Motion>{children}</Motion>
     </ViewTransition>
   );
 }

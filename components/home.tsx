@@ -81,7 +81,7 @@ export function HomeSection({
 
 export function TeamRow({ members }: { members: Member[] }) {
   return (
-    <ul className="grid gap-x-8 gap-y-7 min-[28rem]:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+    <ul className="rise grid gap-x-8 gap-y-7 min-[28rem]:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       {members.map((member) => (
         <li key={member.id} className="flex min-w-0 items-center gap-4">
           <Avatar name={member.name} src={member.photoUrl} size={60} />
