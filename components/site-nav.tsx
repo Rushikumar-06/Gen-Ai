@@ -9,7 +9,7 @@ import { Mark } from "./mark";
 
 export type NavItem = { href: string; label: string; count?: number };
 export type NavGroup = { title?: string; links: NavItem[] };
-export type Account = { name: string; place: string; color?: string } | null;
+export type Account = { name: string; place: string } | null;
 
 function useActive() {
   const path = usePathname();
@@ -58,7 +58,7 @@ export function AccountCard({ account, href = "/account" }: { account: NonNullab
   const active = useActive();
   return (
     <Link href={href} className="account" aria-current={active(href) ? "page" : undefined}>
-      <Avatar name={account.name} color={account.color} size={34} />
+      <Avatar name={account.name} size={34} />
       <span className="min-w-0 max-w-full max-wide:hidden">
         <span className="block truncate font-semibold">{account.name}</span>
         <span className="block truncate text-sm text-muted">{account.place}</span>
@@ -73,7 +73,7 @@ export function TopAccount({ account }: { account: Account }) {
   const link = account ? "/account" : "/sign-in";
   return (
     <Link href={link} className="icon-button" aria-current={active(link) ? "page" : undefined}>
-      {account ? <Avatar name={account.name} color={account.color} size={32} /> : <Icon name="person" />}
+      {account ? <Avatar name={account.name} size={32} /> : <Icon name="person" />}
       <span className="sr-only">{account ? "Your account" : "Sign in"}</span>
     </Link>
   );

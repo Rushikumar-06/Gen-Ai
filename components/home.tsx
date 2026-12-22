@@ -107,7 +107,7 @@ export function TeamRow({ members }: { members: WithBranch<Member>[] }) {
     <ul className="people">
       {members.map((member) => (
         <li key={member.id} className="flex min-w-0 items-center gap-4">
-          <Avatar name={member.name} src={member.photoUrl} color={member.branch?.color} size={56} />
+          <Avatar name={member.name} src={member.photoUrl} size={56} />
           <div className="min-w-0">
             <p className="heading break-words">{member.name}</p>
             <p className="text-[0.9375rem] break-words text-muted">{member.role}</p>
@@ -127,23 +127,25 @@ const QUICK: { href: string; label: string; icon: IconName }[] = [
 export function Welcome({
   person,
   now,
+  college,
   changes,
 }: {
   person: Person;
+  college: string;
   now: Date;
   changes: { kind: string; id: string; title: string }[];
 }) {
   const { branch, profile, name } = person;
   return (
     <header className="head md:py-10!">
-      {branch && <Current color={branch.color} className="max-md:hidden" />}
+      {branch && <Current className="max-md:hidden" />}
       <h1 className="title text-[clamp(2rem,4vw,3.375rem)] break-words">
         {greeting(now)}, {name.split(" ")[0]}
       </h1>
       {branch && (
         <p className="mt-2 text-lg text-muted">
           <BranchName branch={branch} link />
-          <span className="ml-3">{branch.college}</span>
+          {college && <span className="ml-3">{college}</span>}
         </p>
       )}
       {changes.length > 0 && (
@@ -187,7 +189,7 @@ export function BranchFinder({
   branches,
 }: {
   clubName: string;
-  branches: { slug: string; name: string; college: string }[];
+  branches: { slug: string; name: string }[];
 }) {
   return (
     <section className="section isolate pb-[clamp(11rem,18vw,18rem)]!">
@@ -205,7 +207,7 @@ export function BranchFinder({
           <option value="" disabled>
             Choose your branch
           </option>
-          <BranchOptions branches={branches.map(({ slug, name, college }) => ({ id: slug, name, college }))} />
+          <BranchOptions branches={branches.map(({ slug, name }) => ({ id: slug, name }))} />
         </select>
         <button className="button max-sm:w-full">Join</button>
       </Form>

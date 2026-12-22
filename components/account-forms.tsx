@@ -30,7 +30,7 @@ export function DetailsForm({
 }: {
   name: string;
   branchId?: string | null;
-  branches?: { id: string; name: string; college: string }[];
+  branches?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const { pending, fields, submit } = useSubmit();
@@ -94,9 +94,9 @@ export function PasswordForm({ email }: { email: string }) {
         name="password"
         label="New password"
         type="password"
-        minLength={12}
+        minLength={6}
         autoComplete="new-password"
-        help="At least 12 characters."
+        help="At least 6 characters."
         error={fields.password}
       />
       <button className="button justify-self-start" disabled={pending} aria-busy={pending}>

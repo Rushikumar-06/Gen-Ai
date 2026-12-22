@@ -29,7 +29,7 @@ async function find(kind: string, slug: string) {
   }
   if (kind === "branches") {
     const item = await getBranch(slug);
-    return item && { title: item.name, detail: item.college };
+    return item && { title: item.name, detail: (await getSettings()).college };
   }
   if (kind === "site" && slug === "home") return { title: (await getSettings()).headline, detail: "" };
   return null;

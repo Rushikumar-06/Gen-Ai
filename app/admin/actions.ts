@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canReach, homeBranch, isSuper, kindsOf } from "@/lib/access";
 import { audit, EDITABLE, stores, withinReach } from "@/lib/admin";
-import { CATEGORY_KIND_OF, CATEGORY_KINDS, KIND_LABELS, KINDS, type CategoryKind, type Kind } from "@/lib/content";
+import { CATEGORY_KIND_OF, CATEGORY_KINDS, isFixed, KIND_LABELS, KINDS, type CategoryKind, type Kind } from "@/lib/content";
 import { CHECK } from "@/lib/form";
 import { fail, GONE, guarded, invalid, isCode, NOT_YOURS, rowId, type ActionResult, type Failure } from "@/lib/guard";
 import type { Person } from "@/lib/person";
@@ -150,16 +150,30 @@ export async function orderCategories(kindInput: string, idsInput: string[]): Pr
   });
 }
 
-export async function deleteCategory(idInput: string): Promise<ActionResult> {
+export async function deleteCategory(idInput: string, moveToInput: string | null): Promise<ActionResult> {
   return guarded("super", async (admin) => {
+    const id = rowId.parse(idInput);
+    const moveTo = rowId.nullable().parse(moveToInput);
+    const category = await prisma.category.findUnique({ where: { id } });
+    if (!category) return fail("This category was already deleted.");
+    if (isFixed(category)) return fail("The home page needs this category for its announcements.");
+    if (moveTo && (moveTo === id || !(await prisma.category.count({ where: { id: moveTo, kind: category.kind } }))))
+      return fail("Choose another category to move its content to.");
     try {
-      const gone = await prisma.category.delete({ where: { id: rowId.parse(idInput) } });
-      await audit(admin, "Deleted category", gone.name);
+      await prisma.$transaction(async (tx) => {
+        if (moveTo) {
+          const move = { where: { categoryId: id }, data: { categoryId: moveTo } };
+          await tx.article.updateMany(move);
+          await tx.update.updateMany(move);
+          await tx.event.updateMany(move);
+        }
+        await tx.category.delete({ where: { id } });
+      });
     } catch (error) {
-      if (isCode(error, "P2003"))
-        return fail("Something still uses this. Move that content to another option first.");
+      if (isCode(error, "P2003")) return fail("Something still uses this category. Choose where to move it first.");
       throw error;
     }
+    await audit(admin, "Deleted category", category.name);
     revalidatePath("/", "layout");
     return { ok: true };
   });
@@ -170,20 +184,20 @@ export async function saveBranch(input: { id: string | null; values: unknown }):
     const id = rowId.nullable().parse(input.id);
     const parsed = branchSchema.safeParse(input.values);
     if (!parsed.success) return invalid(parsed.error);
-    const { name, college } = parsed.data;
+    const { name } = parsed.data;
     try {
       if (id) await prisma.branch.update({ where: { id }, data: parsed.data });
       else {
         const slug = slugify(name);
         if (!slug) return problem("name", "Use at least one English letter or number.");
         const taken = await prisma.branch.count({ where: { slug } });
-        await prisma.branch.create({ data: { ...parsed.data, slug: taken ? slugify(`${name} ${college}`) : slug } });
+        await prisma.branch.create({ data: { ...parsed.data, slug: taken ? `${slug}-2` : slug } });
       }
     } catch (error) {
-      if (isCode(error, "P2002")) return problem("name", "This college already has a branch with this name.");
+      if (isCode(error, "P2002")) return problem("name", "There’s already a branch with this name.");
       throw error;
     }
-    await audit(admin, id ? "Changed branch" : "Added branch", `${name}, ${college}`);
+    await audit(admin, id ? "Changed branch" : "Added branch", name);
     revalidatePath("/", "layout");
     return { ok: true };
   });
@@ -193,7 +207,7 @@ export async function deleteBranch(idInput: string): Promise<ActionResult> {
   return guarded("super", async (admin) => {
     try {
       const gone = await prisma.branch.delete({ where: { id: rowId.parse(idInput) } });
-      await audit(admin, "Deleted branch", `${gone.name}, ${gone.college}`);
+      await audit(admin, "Deleted branch", gone.name);
     } catch (error) {
       if (isCode(error, "P2003"))
         return fail("This branch still has people or content. Move or delete those first.");

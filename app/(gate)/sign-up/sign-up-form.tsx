@@ -8,7 +8,7 @@ import { Field, Problem, Trap, useFocusError } from "@/components/fields";
 import type { FormState } from "@/lib/form";
 import { signUp } from "../actions";
 
-type Choice = { id: string; name: string; college: string; color: string };
+type Choice = { id: string; name: string };
 
 export function SignUpForm({
   next,
@@ -46,9 +46,10 @@ export function SignUpForm({
         type="password"
         state={state}
         autoComplete="new-password"
-        minLength={12}
-        help="At least 12 characters."
+        minLength={6}
+        help="At least 6 characters."
       />
+      <Field name="again" label="Confirm password" type="password" state={state} autoComplete="new-password" />
       <Field
         name="branchId"
         label="Your branch"
@@ -66,11 +67,11 @@ export function SignUpForm({
       />
       {name && branch && (
         <p className="card-pop flex items-center gap-3 rounded-lg bg-sunken px-4 py-3">
-          <Avatar name={name} color={branch.color} size={40} />
+          <Avatar name={name} size={40} />
           <span className="min-w-0">
             <span className="block truncate font-semibold">{name}</span>
             <span className="block truncate text-[0.9375rem] text-muted">
-              {branch.name}, {branch.college}
+              {branch.name}
             </span>
           </span>
         </p>

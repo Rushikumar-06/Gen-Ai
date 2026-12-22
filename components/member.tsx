@@ -13,7 +13,7 @@ export function MemberCard({ member }: { member: WithBranch<Member> }) {
   return (
     <li className="flex flex-col items-start gap-0.5">
       <span className="portrait mb-4">
-        <Avatar name={member.name} src={member.photoUrl} color={member.branch?.color} size={96} />
+        <Avatar name={member.name} src={member.photoUrl} size={96} />
       </span>
       <h3 className="heading text-xl">{member.name}</h3>
       <p className="text-muted">{member.role}</p>

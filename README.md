@@ -8,9 +8,9 @@ The club's public site and its admin, built with Next.js, Neon Postgres, Prisma,
 - **Events:** each event uses a form on this site, a link to another site, or no registration. The site form handles seats, a waitlist and a private link to check or cancel a place.
 - **Admin:** content, submissions, reported posts, students, attendees with CSV export, images, staff, branches, categories, settings, inbox and an activity log. What each person sees depends on their role.
 
-Page text, the menu, home sections, categories and branch colors come from the admin, under Settings, Categories and Branches.
+Page text, the college name, the menu, home sections, categories and branches come from the admin, under Settings, Categories and Branches.
 
-Posts without a picture show a stock photo until someone uploads one. [docs/photos.md](docs/photos.md) lists them and their sources. The colors, type and background lines are in `app/globals.css`; the moving ribbon is in `lib/ribbon.ts`, with still copies in `public/ribbon.webp` and `public/ribbon-strip.webp`. Each branch has its own line color, and `lib/strands.ts` draws the lines on the home and branch pages.
+Posts without a picture show a stock photo until someone uploads one. [docs/photos.md](docs/photos.md) lists them and their sources. The colors, type and background lines are in `app/globals.css`; the moving ribbon is in `lib/ribbon.ts`, with still copies in `public/ribbon.webp` and `public/ribbon-strip.webp`. `lib/strands.ts` draws the lines on the home and branch pages.
 
 The entrance and scroll animations use GSAP and live in `components/motion.tsx`. Add `data-enter="lines"` to a heading or paragraph to reveal it line by line, and `className="rise"` to a grid to bring its items in on scroll. Page changes use React's `ViewTransition`, styled in `app/globals.css`. Everything stays still for visitors who ask their device for reduced motion.
 
@@ -54,7 +54,7 @@ read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD
 ADMIN_EMAIL="person@example.com" ADMIN_NAME="Their name" npm run admin:save
 ```
 
-Passwords need at least 12 characters. The command writes to the database in `DATABASE_URL`. Running it again for the same email resets that password, which helps if every Super Admin is locked out.
+Passwords need at least 6 characters. The command writes to the database in `DATABASE_URL`. Running it again for the same email resets that password, which helps if every Super Admin is locked out.
 
 After that, Super Admins and presidents invite people and reset passwords in the admin under Staff and Students. The site sends no email: copy the one-time link and send it to the address on the account, never to another one. Invites last three days and reset links one day.
 

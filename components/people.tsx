@@ -17,7 +17,7 @@ import { BranchOptions } from "./branch-options";
 import { CopyButton } from "./copy-button";
 import { Field } from "./fields";
 
-type Choice = { id: string; name: string; college: string };
+type Choice = { id: string; name: string };
 type Link = LinkResult & { ok: true };
 
 function OneTimeLink({ link, name, life }: { link: Link; name: string; life: string }) {

@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const staff = isStaff(person);
   const branches = staff
     ? undefined
-    : (await listBranches()).map(({ id, name, college }) => ({ id, name, college }));
+    : (await listBranches()).map(({ id, name }) => ({ id, name }));
   const rows = [
     {
       title: "Your details",

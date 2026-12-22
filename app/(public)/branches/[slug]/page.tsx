@@ -15,6 +15,7 @@ import { getPerson } from "@/lib/person";
 import {
   getBranch,
   listArticles,
+  getSettings,
   listEvents,
   listMembers,
   listProjects,
@@ -25,13 +26,15 @@ import {
 export async function generateMetadata({ params }: PageProps<"/branches/[slug]">): Promise<Metadata> {
   const branch = await getBranch((await params).slug);
   if (!branch) return { title: "Page not found" };
-  const { name, college, description, slug } = branch;
-  const text = description ?? `Events, articles and students from ${name}, ${college}.`;
+  const { college } = await getSettings();
+  const { name, description, slug } = branch;
+  const title = college ? `${name}, ${college}` : name;
+  const text = description ?? `Events, articles and students from ${title}.`;
   return {
-    title: `${name}, ${college}`,
+    title,
     description: text,
     alternates: { canonical: `/branches/${slug}` },
-    openGraph: { title: `${name}, ${college}`, description: text, images: [`/og/branches/${slug}`] },
+    openGraph: { title, description: text, images: [`/og/branches/${slug}`] },
   };
 }
 
@@ -40,7 +43,8 @@ export default async function BranchPage({ params }: PageProps<"/branches/[slug]
   if (!branch) notFound();
   const now = new Date();
   const own = { branch: branch.slug, only: true, page: 1 };
-  const [person, events, past, updates, articles, projects, students, members, threads] = await Promise.all([
+  const [settings, person, events, past, updates, articles, projects, students, members, threads] = await Promise.all([
+    getSettings(),
     getPerson(),
     listEvents({ ...own, past: false, now }),
     listEvents({ ...own, past: true, now }),
@@ -105,12 +109,11 @@ export default async function BranchPage({ params }: PageProps<"/branches/[slug]
   return (
     <Page key={branch.id}>
       <header className="head md:py-10!">
-        <Current color={branch.color} />
+        <Current />
         <Path href="/branches" label="Branches" />
         <h1 className="title text-[clamp(1.75rem,9vw,2.25rem)] break-words sm:text-[clamp(2.25rem,5vw,4.25rem)]">{branch.name}</h1>
         <p className="mt-2 text-lg text-muted">
-          {branch.college}
-          {count > 0 && `, ${count} ${count === 1 ? "student" : "students"}`}
+          {[settings.college, count > 0 && `${count} ${count === 1 ? "student" : "students"}`].filter(Boolean).join(", ")}
         </p>
         {branch.description && <p className="mt-4 max-w-xl text-lg break-words">{branch.description}</p>}
         {!person && (

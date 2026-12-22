@@ -18,7 +18,7 @@ export function AccountHead({ person, page }: { person: Person; page: keyof type
   return (
     <header className="head pb-3!">
       <div className="flex items-center gap-4">
-        <Avatar name={person.name} color={person.branch?.color} size={60} />
+        <Avatar name={person.name} size={60} />
         <div className="min-w-0">
           <h1 className="title text-[clamp(1.75rem,3vw,2.5rem)] break-words">{person.name}</h1>
           <p className="mt-0.5 text-muted">

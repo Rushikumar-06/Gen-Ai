@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: RouteContext<"/admin/[kind]/[i
         slug: true,
         regQuestion: true,
         registrations: {
-          include: { branch: { select: { name: true, college: true } } },
+          include: { branch: { select: { name: true } } },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         },
       },
@@ -30,7 +30,7 @@ export async function GET(_: Request, { params }: RouteContext<"/admin/[kind]/[i
     person.name,
     person.email,
     person.phone,
-    person.branch && `${person.branch.name}, ${person.branch.college}`,
+    person.branch?.name ?? null,
     person.course,
     person.answer,
     ATTENDEE_STATUSES[person.status],

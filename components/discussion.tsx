@@ -28,7 +28,7 @@ export function PostHead({ post, now, children }: { post: Post; now: Date; child
   const profile = profileOf(author);
   return (
     <div className="flex items-start gap-3">
-      <Avatar name={name} color={branch?.color} size={40} />
+      <Avatar name={name} size={40} />
       <div className="min-w-0 flex-1 text-[0.9375rem] leading-6">
         <p className="flex flex-wrap items-center gap-x-2.5">
           {profile ? (
@@ -71,7 +71,7 @@ export function ThreadRows({
         return (
           <ViewTransition key={thread.id} update="row" default="none">
             <li className="group flex items-start gap-4">
-              <Avatar name={nameOf(thread.author)} color={thread.branch?.color} size={40} />
+              <Avatar name={nameOf(thread.author)} size={40} />
               <div className="min-w-0 flex-1">
                 <Heading className="heading text-lg break-words">
                   <Link

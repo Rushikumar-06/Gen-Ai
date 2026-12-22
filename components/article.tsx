@@ -26,7 +26,7 @@ export function Byline({
   return (
     <div className="relative z-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem]">
       <Link href={writerHref(article)} className="group/by flex items-center gap-2.5 font-semibold">
-        <Avatar name={article.author} color={article.branch?.color} size={28} />
+        <Avatar name={article.author} size={28} />
         <span className="underline-offset-4 group-hover/by:underline">{article.author}</span>
       </Link>
       {article.branch && (

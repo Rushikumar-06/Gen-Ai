@@ -19,7 +19,7 @@ const ROW = {
   submittedAt: true,
   updatedAt: true,
   reviewNote: true,
-  category: { select: { name: true, color: true, slug: true } },
+  category: { select: { name: true, slug: true } },
   submittedBy: { select: { name: true } },
   ...BRANCH,
 } as const;

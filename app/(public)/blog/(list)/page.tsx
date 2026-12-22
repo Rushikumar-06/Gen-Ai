@@ -41,7 +41,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           <span aria-hidden className="mesh" />
           <Path href="/blog" label="Articles" />
           <div className="flex min-w-0 items-center gap-5">
-            <Avatar name={author} color={items[0]?.branch?.color} size={72} />
+            <Avatar name={author} size={72} />
             <div className="min-w-0">
               <h1 className="title text-[clamp(1.75rem,3vw,2.5rem)] break-words">{author}</h1>
               <p className="mt-1 text-muted">

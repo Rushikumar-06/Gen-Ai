@@ -1,7 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
 import { Fragment, ViewTransition } from "react";
-import { colorOf } from "@/lib/content";
 import { Icon, type IconName } from "./icon";
 import { Mark } from "./mark";
 import { Motion } from "./motion";
@@ -45,12 +44,8 @@ export function Headline({ text, className }: { text: string; className: string 
   );
 }
 
-export function Tag({ category }: { category: { name: string; color: string } }) {
-  return (
-    <span className="text-[0.9375rem] font-semibold" style={{ color: colorOf(category.color) }}>
-      {category.name}
-    </span>
-  );
+export function Tag({ category }: { category: { name: string } }) {
+  return <span className="text-[0.9375rem] font-semibold text-ink">{category.name}</span>;
 }
 
 export function Tabs({
@@ -149,7 +144,7 @@ export function SearchField({
   hidden?: Record<string, string | undefined>;
 }) {
   return (
-    <Form action={path} role="search" className="relative min-w-0 flex-1 basis-40 sm:w-64 sm:flex-none">
+    <Form action={path} role="search" className="relative min-w-0 flex-1 basis-40 sm:w-72 sm:flex-none">
       {Object.entries(hidden).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
       <label htmlFor="q" className="sr-only">
         {label}

@@ -77,7 +77,7 @@ export default async function HomePage() {
     <Page arrivals>
       {person ? (
         <>
-          <Welcome person={person} now={now} changes={changes} />
+          <Welcome person={person} now={now} college={settings.college} changes={changes} />
           <div className={news.length > 0 ? "pair" : "contents"}>
             <BranchSection title="Coming up for you" href={`/events${at}`}>
               {coming.length > 0 ? (

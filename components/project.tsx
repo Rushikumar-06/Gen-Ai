@@ -21,7 +21,7 @@ function Builders({ names, branch }: { names: string } & WithBranch<unknown>) {
       <span className="flex -space-x-1">
         {people.slice(0, 4).map((name) => (
           <span key={name} className="rounded-full ring-2 ring-bg">
-            <Avatar name={name} color={branch?.color} size={28} />
+            <Avatar name={name} size={28} />
           </span>
         ))}
       </span>
@@ -128,7 +128,7 @@ export function ProjectView({ project, children }: { project: WithPhoto<WithBran
               <ul className="grid gap-2.5">
                 {builderNames(project.builders).map((name) => (
                   <li key={name} className="flex min-w-0 items-center gap-3">
-                    <Avatar name={name} color={project.branch?.color} size={36} />
+                    <Avatar name={name} size={36} />
                     <span className="min-w-0 break-words">{name}</span>
                   </li>
                 ))}

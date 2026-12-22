@@ -121,7 +121,7 @@ export default async function DiscussionPage({ params, searchParams }: PageProps
               </p>
             ) : person ? (
               <ReplyForm threadId={thread.id}>
-                <Avatar name={person.name} color={person.branch?.color} size={40} />
+                <Avatar name={person.name} size={40} />
               </ReplyForm>
             ) : (
               <JoinIn next={`/discussions/${thread.id}`} text="Join your branch to reply." />

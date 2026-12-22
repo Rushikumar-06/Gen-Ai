@@ -32,7 +32,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
         <SignUpForm
           next={next}
           chosen={chosen?.id}
-          branches={branches.map(({ id, name, college, color }) => ({ id, name, college, color }))}
+          branches={branches.map(({ id, name }) => ({ id, name }))}
           privacy={settings.privacy !== ""}
         />
       ) : (

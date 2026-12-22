@@ -44,8 +44,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/admin/peo
       orderBy: { createdAt: "desc" },
     }),
   ]);
-  const choices = branches.map(({ id, name, college }) => ({ id, name, college }));
-  const own = me.branch && me.branchId ? { id: me.branchId, name: me.branch.name, college: me.branch.college } : undefined;
+  const choices = branches.map(({ id, name }) => ({ id, name }));
+  const own = me.branch && me.branchId ? { id: me.branchId, name: me.branch.name } : undefined;
   return (
     <>
       <AdminTitle
@@ -63,7 +63,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/admin/peo
               {people.map((person) => {
                 const row = (
                   <>
-                    <Avatar name={person.name} color={person.branch?.color} size={44} />
+                    <Avatar name={person.name} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="heading block text-lg break-words">{person.name}</span>
                       <span className="block wrap-anywhere text-muted">{person.email}</span>

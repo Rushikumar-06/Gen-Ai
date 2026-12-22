@@ -123,15 +123,3 @@ export const formatDateTime = format({
 export const formatDay = format({ day: "numeric" });
 export const formatMonthYear = format({ month: "long", year: "numeric" });
 export const formatMonth = format({ month: "short" });
-
-export function byCollege<T extends { name: string; college: string }>(branches: T[]) {
-  const colleges = new Map<string, T[]>();
-  for (const branch of branches) colleges.set(branch.college, [...(colleges.get(branch.college) ?? []), branch]);
-  const groups = [...colleges];
-  return {
-    alone: groups
-      .flatMap(([, items]) => (items.length === 1 ? items : []))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    shared: groups.filter(([, items]) => items.length > 1),
-  };
-}

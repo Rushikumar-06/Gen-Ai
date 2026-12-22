@@ -89,7 +89,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               account={{
                 name: admin.name,
                 place: admin.branch?.name ?? roleLabel(admin.role),
-                color: admin.branch?.color,
               }}
             />
             <div className="nav-tools">

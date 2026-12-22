@@ -1,15 +1,12 @@
 import Image from "next/image";
-import { strandOf } from "@/lib/content";
 
 export function Avatar({
   name,
   src,
-  color,
   size = 32,
 }: {
   name: string;
   src?: string | null;
-  color?: string | null;
   size?: number;
 }) {
   if (src)
@@ -35,7 +32,6 @@ export function Avatar({
         width: size,
         height: size,
         fontSize: size * 0.36,
-        ...(color && strandOf(color)),
       }}
     >
       {initials[0]}

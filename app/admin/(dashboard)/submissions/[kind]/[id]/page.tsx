@@ -84,7 +84,7 @@ export default async function ReviewPage({ params }: PageProps<"/admin/submissio
         </div>
         <aside className="panel grid gap-6 lg:sticky lg:top-8">
           <div className="flex items-center gap-3.5">
-            <Avatar name={name} color={item.branch?.color} size={44} />
+            <Avatar name={name} size={44} />
             <div className="min-w-0">
               <p className="heading break-words">
                 {student?.profile?.isPublic ? (

@@ -66,7 +66,7 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
         aside={
           <aside className="grid gap-9 lg:sticky lg:top-8">
             <div className="flex items-center gap-4">
-              <Avatar name={article.author} color={article.branch?.color} size={52} />
+              <Avatar name={article.author} size={52} />
               <div className="min-w-0">
                 <p className="heading text-lg break-words">{article.author}</p>
                 <Link href={writer} className="link">

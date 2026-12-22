@@ -53,7 +53,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
     }),
     prisma.person.count({ where }),
   ]);
-  const choices = branches.map(({ id, name, college }) => ({ id, name, college }));
+  const choices = branches.map(({ id, name }) => ({ id, name }));
   const kept = { q: query, show: suspended, branch: branch?.slug };
 
   return (
@@ -85,7 +85,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
           <li key={student.id} className="sm:px-6!">
             <details className="more">
               <summary>
-                <Avatar name={student.name} color={student.branch?.color} size={44} />
+                <Avatar name={student.name} size={44} />
                 <span className="min-w-0 flex-1">
                   <span className="heading block text-lg break-words">{student.name}</span>
                   <span className="block wrap-anywhere text-muted">{student.email}</span>

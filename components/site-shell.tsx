@@ -63,7 +63,6 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
   const account = person && {
     name: person.name,
     place: person.branch?.name ?? roleLabel(person.role),
-    color: person.branch?.color,
   };
   const enter = [
     { href: "/sign-up", label: "Join your branch" },

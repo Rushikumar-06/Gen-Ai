@@ -60,7 +60,6 @@
   --float: 0 2rem 4rem -1.25rem light-dark(rgb(30 25 90 / 0.24), rgb(0 0 0 / 0.7)),
     0 0.75rem 1.75rem -0.875rem light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.6));
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --strand: var(--control);
   --side: 0rem;
   --gutter: 1.25rem;
 }
@@ -258,9 +257,6 @@
       opacity: 0.75;
     }
   }
-  [style*="--hue"] {
-    --strand: light-dark(var(--hue), color-mix(in oklab, var(--hue) 78%, white));
-  }
   .avatar {
     display: inline-flex;
     flex-shrink: 0;
@@ -268,29 +264,11 @@
     justify-content: center;
     border-radius: 50%;
     background: light-dark(
-      color-mix(in srgb, var(--strand) 20%, var(--bg)),
-      color-mix(in srgb, var(--strand) 32%, var(--bg))
+      color-mix(in srgb, var(--accent) 12%, var(--bg)),
+      color-mix(in srgb, var(--accent) 24%, var(--bg))
     );
     font-weight: 600;
     text-transform: uppercase;
-  }
-  .branch {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.4375rem;
-    text-underline-offset: 4px;
-  }
-  .branch::before {
-    content: "";
-    width: 0.25rem;
-    height: 0.8125rem;
-    flex-shrink: 0;
-    align-self: center;
-    border-radius: 1rem;
-    background: var(--strand);
-  }
-  .branch-all::before {
-    background: linear-gradient(#2f80ff 36%, #e23fd8 36% 66%, #ff8a1f 66%);
   }
   .one-branch :is(.branch, span:has(> .branch)) {
     display: none;
@@ -317,21 +295,21 @@
     isolation: isolate;
     padding-left: var(--lead);
   }
-  .strands > li {
+  .strand-row {
+    position: relative;
     display: flex;
     height: var(--row);
     align-items: center;
     gap: 0.875rem;
     padding-left: 1.25rem;
-    transition: opacity 0.2s;
   }
-  .strands > li::before {
+  .strand-row::before {
     content: "";
     width: 0.75rem;
     height: 0.75rem;
     flex-shrink: 0;
     margin-left: -1.625rem;
-    border: 3px solid var(--strand);
+    border: 3px solid var(--accent);
     border-radius: 50%;
     background: var(--bg);
     transition: background-color 0.2s;
@@ -348,10 +326,10 @@
   .strand path,
   .current path {
     fill: none;
-    stroke: var(--strand);
+    stroke: var(--accent);
     stroke-width: 1.35;
   }
-  .strands > li:has(a:focus-visible) {
+  .strand-row:has(a:focus-visible) {
     border-radius: 0.875rem;
     outline: 3px solid var(--accent);
     outline-offset: -3px;
@@ -359,9 +337,9 @@
   .strands a:focus-visible {
     outline: none;
   }
-  .strands > li:has(a:focus-visible)::before,
-  .strands > li:hover::before {
-    background: var(--strand);
+  .strand-row:has(a:focus-visible)::before,
+  .strand-row:hover::before {
+    background: var(--accent);
   }
   @media (hover: hover) {
     .strands:has(> li:hover) > li:not(:hover) .strand {
@@ -390,7 +368,7 @@
     .strands {
       --lead: 24%;
     }
-    .strands > li {
+    .strand-row {
       gap: 1.25rem;
     }
     .quick {
@@ -728,7 +706,7 @@
     grid-column: 1 / -1;
   }
   .loose > g {
-    stroke: var(--strand);
+    stroke: var(--accent);
   }
   .loose {
     width: min(42rem, 100%);
@@ -752,32 +730,7 @@
   .group:hover > .portrait {
     box-shadow:
       0 0 0 3px var(--bg),
-      0 0 0 5px var(--strand);
-  }
-  .swatch {
-    display: inline-flex;
-    width: 2.75rem;
-    height: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  .swatch > span[aria-hidden] {
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 50%;
-    background: var(--strand);
-    transition: box-shadow 0.15s;
-  }
-  .swatch > input:checked + span {
-    box-shadow:
-      0 0 0 3px var(--surface),
-      0 0 0 5px currentColor;
-  }
-  .swatch > input:focus-visible + span {
-    outline: 3px solid var(--accent);
-    outline-offset: 6px;
+      0 0 0 5px var(--accent);
   }
   .bottombar {
     position: fixed;

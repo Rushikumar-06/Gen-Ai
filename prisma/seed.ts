@@ -9,7 +9,7 @@ const input = z
     ADMIN_NAME: z.string().trim().min(1),
     ADMIN_PASSWORD: z
       .string()
-      .min(12, "Use at least 12 characters")
+      .min(6, "Use at least 6 characters")
       .refine((value) => Buffer.byteLength(value) <= 72, "Use at most 72 bytes"),
   })
   .safeParse(process.env);

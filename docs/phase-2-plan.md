@@ -1,16 +1,16 @@
 # GenAI Club website: Phase 2 plan
 
-Phase 2 turns the club site into a platform for several branches and colleges. Students get accounts, and each branch gets its own staff. Reading still needs no account.
+Phase 2 turns the club site into a platform for one college with many branches. Students get accounts, and each branch gets its own staff. Reading still needs no account.
 
 ## Branches
 
 - `/branches` lists them, and `/branches/[slug]` shows one branch's events, announcements, updates, articles, projects, students, discussions and team.
 - Every list can be filtered by branch. A branch filter also keeps content that belongs to the whole club.
-- Super Admins add branches, each with a name, a college and a line color. A branch that still has people or content can't be deleted.
+- Super Admins add branches, each with a name. The college’s name is set once, in Settings. A branch that still has people or content can't be deleted.
 
 ## Accounts
 
-- Students sign up at `/sign-up` with a name, email, password and branch. There is no Google sign-in and no email sending.
+- Students sign up at `/sign-up` with a name, email, password (typed twice, at least 6 characters) and branch. There is no Google sign-in and no email sending.
 - Staff and students share one `Person` table and one sign-in page.
 - The branch always comes from the account, never from a form, so it can't be faked for one post. Students can change their branch; what they already posted keeps the old one. Only a Super Admin can move staff.
 - Changing or resetting a password and suspending an account sign that person out everywhere at once. Each session carries a version number that is checked on every request.

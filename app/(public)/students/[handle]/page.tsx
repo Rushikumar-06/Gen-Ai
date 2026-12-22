@@ -59,17 +59,16 @@ export default async function StudentPage({ params }: PageProps<"/students/[hand
         }}
       />
       <header className="head">
-        {person.branch && <Current color={person.branch.color} className="max-md:h-40" />}
+        {person.branch && <Current className="max-md:h-40" />}
         <Path href="/students" label="Students" />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pb-2">
-          <Avatar name={person.name} color={person.branch?.color} size={96} />
+          <Avatar name={person.name} size={96} />
           <div className="min-w-0 flex-1 basis-64">
             <h1 className="title text-[clamp(2rem,3.8vw,3.25rem)] break-words">{person.name}</h1>
             {headline && <p className="mt-1.5 text-lg break-words">{headline}</p>}
             {person.branch && (
               <p className="mt-1 text-muted">
                 <BranchName branch={person.branch} link />
-                <span className="ml-3">{person.branch.college}</span>
               </p>
             )}
           </div>

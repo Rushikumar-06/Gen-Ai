@@ -51,10 +51,8 @@ enum Attendance {
 model Branch {
   id            String         @id @default(cuid())
   slug          String         @unique
-  name          String
-  college       String
+  name          String         @unique
   description   String?
-  color         String
   createdAt     DateTime       @default(now())
   people        Person[]
   links         AccessLink[]
@@ -67,8 +65,6 @@ model Branch {
   messages      Message[]
   threads       Thread[]
   replies       Reply[]
-
-  @@unique([college, name])
 }
 
 model Person {
@@ -169,7 +165,6 @@ model Category {
   kind     CategoryKind
   slug     String
   name     String
-  color    String
   position Int          @default(0)
   articles Article[]
   updates  Update[]

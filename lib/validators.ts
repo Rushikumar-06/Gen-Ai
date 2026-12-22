@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { needsBranch, STAFF_ROLES, type Role, type StaffRole } from "./access.ts";
 import {
-  COLORS,
   ENTRY_KINDS,
   HOME_SECTIONS,
   REG_MODES,
   REG_STATUSES,
   REPORT_REASONS,
   SOCIALS,
-  STRANDS,
   type Kind,
 } from "./content.ts";
 import { fromInputValue } from "./rules.ts";
@@ -183,6 +181,7 @@ const socials = Object.fromEntries(Object.keys(SOCIALS).map((name) => [name, web
 export const settingsSchema = z
   .object({
     name: required("Club name", 60),
+    college: text(100),
     description: required("Description", 300),
     logoUrl: imageAddress,
     shareImageUrl: imageAddress,
@@ -245,10 +244,7 @@ export const settingsSchema = z
     error: "Enter where the second button goes.",
   });
 
-export const categorySchema = z.object({
-  name: required("Name", 40),
-  color: choice(COLORS),
-});
+export const categorySchema = z.object({ name: required("Name", 40) });
 
 const email = z
   .string("Email is required.")
@@ -277,7 +273,7 @@ export const messageSchema = z.object({
 
 export const passwordSchema = z
   .string()
-  .min(12, "Use at least 12 characters.")
+  .min(6, "Use at least 6 characters.")
   .refine((value) => new TextEncoder().encode(value).length <= 72, "Use a shorter password.");
 
 export const nameSchema = z.object({ name: required("Name", 100) });
@@ -296,16 +292,17 @@ export const placementSchema = z
 
 const ownBranch = z.string("Choose your branch.").min(1, "Choose your branch.").max(50);
 
-export const signUpSchema = nameSchema.extend({ email, password: passwordSchema, branchId: ownBranch });
+export const signUpSchema = nameSchema
+  .extend({ email, password: passwordSchema, again: z.string().default(""), branchId: ownBranch })
+  .refine(({ password, again }) => password === again, {
+    path: ["again"],
+    error: "The two passwords don’t match.",
+    when: ({ value }) => passwordSchema.safeParse((value as { password?: unknown }).password).success,
+  });
 
 export const detailsSchema = nameSchema.extend({ branchId: ownBranch });
 
-export const branchSchema = z.object({
-  name: required("Name", 60),
-  college: required("College", 100),
-  description: optional(300),
-  color: choice(STRANDS),
-});
+export const branchSchema = z.object({ name: required("Name", 60), description: optional(300) });
 
 export const submissionSchemas = {
   article: schemas.articles.pick({ title: true, description: true, body: true, categoryId: true }),

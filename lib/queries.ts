@@ -9,8 +9,8 @@ export const FORMER = "Former member";
 
 const PUBLISHED = { status: "PUBLISHED" } as const;
 const NEWEST = [{ publishedAt: "desc" }, { id: "desc" }] as const;
-export const BRANCH = { branch: { select: { slug: true, name: true, college: true, color: true } } } as const;
-const LABELS = { category: { select: { slug: true, name: true, color: true } }, ...BRANCH } as const;
+export const BRANCH = { branch: { select: { slug: true, name: true } } } as const;
+const LABELS = { category: { select: { slug: true, name: true } }, ...BRANCH } as const;
 const WRITER = { submittedBy: { select: { suspendedAt: true, profile: { select: { handle: true, isPublic: true } } } } } as const;
 const ARTICLE_CARD = {
   id: true,
@@ -24,8 +24,8 @@ const ARTICLE_CARD = {
   publishedAt: true,
 } as const;
 
-export type CategoryTag = { slug: string; name: string; color: string };
-export type BranchTag = { slug: string; name: string; college: string; color: string };
+export type CategoryTag = { slug: string; name: string };
+export type BranchTag = { slug: string; name: string };
 export type WithBranch<T> = T & { branch: BranchTag | null };
 export type WithCategory<T> = WithBranch<T> & { category: CategoryTag };
 export type WithPhoto<T> = T & { photo: string };
@@ -219,8 +219,12 @@ export const getEvent = cache(async (slug: string) =>
   ),
 );
 
-export async function listProjects({ page, ...place }: Place & { page: number }) {
-  const where = { ...PUBLISHED, ...placedIn(place) };
+export async function listProjects({ page, query, ...place }: Place & { query?: string; page: number }) {
+  const where = {
+    ...PUBLISHED,
+    ...placedIn(place),
+    ...(query && { OR: [{ title: matches(query) }, { builders: matches(query) }] }),
+  };
   const [items, total] = await Promise.all([
     prisma.project.findMany({ where, include: BRANCH, orderBy: [...NEWEST], ...pageOf(page) }),
     prisma.project.count({ where }),
@@ -241,13 +245,13 @@ export function listMembers({ take, ...place }: Place & { take?: number } = {}) 
   });
 }
 
-export const listBranches = cache(() => prisma.branch.findMany({ orderBy: [{ college: "asc" }, { name: "asc" }] }));
+export const listBranches = cache(() => prisma.branch.findMany({ orderBy: { name: "asc" } }));
 
 const ACTIVE_STUDENT = { role: "STUDENT", suspendedAt: null } as const;
 
 export function branchesAtWork(now: Date) {
   return prisma.branch.findMany({
-    orderBy: [{ college: "asc" }, { name: "asc" }],
+    orderBy: { name: "asc" },
     include: {
       _count: { select: { people: { where: ACTIVE_STUDENT } } },
       events: {
@@ -371,8 +375,8 @@ export async function searchSite(input: string, take: number): Promise<SearchRes
     }),
     listStudents({ query, page: 1, take }),
     prisma.branch.findMany({
-      where: { OR: any({ name: text, college: text }) },
-      orderBy: [{ college: "asc" }, { name: "asc" }],
+      where: { name: text },
+      orderBy: { name: "asc" },
       take,
     }),
     prisma.member.findMany({
@@ -419,7 +423,7 @@ export async function searchSite(input: string, take: number): Promise<SearchRes
       detail: `Built by ${item.builders}`,
       href: `/projects/${item.slug}`,
     })),
-    ...branches.map(({ name, college, slug }) => ({ kind: "Branches", title: name, detail: college, href: `/branches/${slug}` })),
+    ...branches.map(({ name, description, slug }) => ({ kind: "Branches", title: name, detail: description ?? "", href: `/branches/${slug}` })),
     ...members.map((item) => ({ kind: "Team", title: item.name, detail: item.role, href: "/about" })),
   ];
 }

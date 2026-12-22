@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
     getSettings(),
     prisma.accessLink.findUnique({
       where: { tokenHash: createHash("sha256").update(token).digest("hex") },
-      include: { branch: { select: { name: true, college: true } } },
+      include: { branch: { select: { name: true } } },
     }),
   ]);
   const works = link && !link.usedAt && link.expiresAt > new Date();
@@ -28,7 +28,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
           </h1>
           <p className="mt-3 text-lg text-muted">
             {link.name}, you’ll sign in as <span className="font-semibold wrap-anywhere text-ink">{link.email}</span>
-            {!link.personId && ` and work as ${roleLabel(link.role)}${link.branch ? ` for ${link.branch.name}, ${link.branch.college}` : ""}`}
+            {!link.personId && ` and work as ${roleLabel(link.role)}${link.branch ? ` for ${link.branch.name}` : ""}`}
             .
           </p>
           <JoinForm token={token} email={link.email} />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ENTRY_KINDS, strandOf, type Entry, type EntryKind } from "@/lib/content";
+import { ENTRY_KINDS, type Entry, type EntryKind } from "@/lib/content";
 import type { StudentCard } from "@/lib/queries";
 import { Avatar } from "./avatar";
 import { BranchName } from "./branch";
@@ -13,10 +13,9 @@ export function StudentGrid({ students, heading: Heading = "h3" }: { students: S
         <li
           key={handle}
           className="card group flex-row! items-start gap-4"
-          style={strandOf(person.branch?.color)}
         >
           <span className="portrait">
-            <Avatar name={person.name} color={person.branch?.color} size={56} />
+            <Avatar name={person.name} size={56} />
           </span>
           <div className="min-w-0 flex-1">
             <Heading className="heading text-lg break-words">

@@ -10,9 +10,9 @@ export const KIND_LABELS: Record<Kind, { one: string; many: string }> = {
 };
 
 export const CATEGORY_KINDS = {
-  ARTICLE: "Article categories",
-  UPDATE: "Update categories",
-  EVENT: "Event types",
+  ARTICLE: { one: "article", many: "Articles" },
+  UPDATE: { one: "update", many: "Updates" },
+  EVENT: { one: "event", many: "Events" },
 };
 export type CategoryKind = keyof typeof CATEGORY_KINDS;
 
@@ -22,35 +22,8 @@ export const CATEGORY_KIND_OF: Partial<Record<Kind, CategoryKind>> = {
   events: "EVENT",
 };
 
-export const COLORS = {
-  blue: { label: "Violet", light: "#533afd", dark: "#a99eff" },
-  green: { label: "Green", light: "#0b7350", dark: "#6fdcb0" },
-  yellow: { label: "Gold", light: "#855800", dark: "#f2c14e" },
-  orange: { label: "Orange", light: "#b23c06", dark: "#ffa782" },
-  red: { label: "Pink", light: "#c01f6a", dark: "#ff8fc0" },
-  gray: { label: "Gray", light: "#59637f", dark: "#a7b1d0" },
-};
-
-export function colorOf(name: string) {
-  const { light, dark } = COLORS[name as keyof typeof COLORS] ?? COLORS.gray;
-  return `light-dark(${light}, ${dark})`;
-}
-
-export const STRANDS = {
-  azure: { label: "Blue", hex: "#2f80ff" },
-  magenta: { label: "Magenta", hex: "#e23fd8" },
-  orange: { label: "Orange", hex: "#ff8a1f" },
-  indigo: { label: "Violet", hex: "#533afd" },
-  coral: { label: "Coral", hex: "#ff5148" },
-  purple: { label: "Purple", hex: "#a13df0" },
-  gold: { label: "Gold", hex: "#e5a000" },
-  rose: { label: "Rose", hex: "#ff3f7f" },
-};
-export function strandOf(name?: string | null) {
-  return { "--hue": STRANDS[name as keyof typeof STRANDS]?.hex ?? "var(--control)" } as React.CSSProperties;
-}
-
 export const ANNOUNCEMENT = "announcement";
+export const isFixed = ({ kind, slug }: { kind: CategoryKind; slug: string }) => kind === "UPDATE" && slug === ANNOUNCEMENT;
 
 export const REG_STATUSES = {
   OPEN: "Open",
@@ -208,6 +181,7 @@ export type PageName = keyof typeof PAGES;
 
 export const DEFAULT_SETTINGS = {
   name: "GenAI Club",
+  college: "",
   description:
     "Tutorials, hackathon deadlines and events from a student club that learns generative AI by building with it.",
   logoUrl: "",
@@ -323,6 +297,7 @@ export const SETTINGS_FIELDS: { tab: SettingsTab; title: string; help?: string; 
     title: "Club",
     fields: [
       { name: "name", label: "Club name", type: "text", required: true },
+      { name: "college", label: "College", type: "text", help: "All branches belong to it. Shown on the branch pages and to signed-in students." },
       { name: "description", label: "Description for search results", type: "textarea", required: true },
       { name: "logoUrl", label: "Logo", type: "image", help: "Without one, the site shows the club name." },
       { name: "shareImageUrl", label: "Share image", type: "image", help: "Shown when a page without its own image is shared. 1200 by 630 works best. Without one, it shows your headline." },

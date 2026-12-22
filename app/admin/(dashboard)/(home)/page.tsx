@@ -67,7 +67,7 @@ export default async function DashboardPage() {
     <>
       <AdminTitle
         title={`${greeting(now)}, ${admin.name.split(" ")[0]}`}
-        note={admin.branch && !all ? `You look after ${admin.branch.name}, ${admin.branch.college}.` : undefined}
+        note={admin.branch && !all ? `You look after ${admin.branch.name}.` : undefined}
         mesh
       />
       <div className="columns">

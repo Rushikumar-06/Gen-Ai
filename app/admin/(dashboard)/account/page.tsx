@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Account" };
 
 export default async function AccountPage() {
   const admin = await requireAdmin();
-  const place = admin.branch ? ` for ${admin.branch.name}, ${admin.branch.college}` : "";
+  const place = admin.branch ? ` for ${admin.branch.name}` : "";
   return (
     <>
       <AdminTitle title="Account" note={`${admin.email}. ${roleLabel(admin.role)}${place}.`}>

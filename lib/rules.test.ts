@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ago,
-  byCollege,
   deadlineState,
   fromInputValue,
   greeting,
@@ -138,9 +137,13 @@ test("saved settings keep their order and gain new home sections", () => {
 });
 
 test("sign-up needs a branch, and presidents need one too", () => {
-  const student = { name: "Asha", email: "Asha@Example.com", password: "long enough password", branchId: "cse" };
+  const student = { name: "Asha", email: "Asha@Example.com", password: "long enough password", again: "long enough password", branchId: "cse" };
   assert.equal(signUpSchema.parse(student).email, "asha@example.com");
   assert.equal(signUpSchema.safeParse({ ...student, branchId: "" }).success, false);
+  assert.equal(signUpSchema.safeParse({ ...student, password: "sixsix", again: "sixsix" }).success, true);
+  const wrong = (changes: object) => signUpSchema.safeParse({ ...student, ...changes }).error?.issues.map(({ path }) => path[0]);
+  assert.deepEqual(wrong({ again: "something else" }), ["again"]);
+  assert.deepEqual(wrong({ password: "five5", again: "" }), ["password"]);
   const invite = { name: "Ravi", email: "ravi@example.com", role: "BRANCH_PRESIDENT", branchId: "" };
   assert.equal(inviteSchema.safeParse(invite).success, false);
   assert.equal(inviteSchema.safeParse({ ...invite, branchId: "cse" }).success, true);
@@ -181,16 +184,4 @@ test("times read as people say them, in India time", () => {
     ["04:30", "05:00", "12:00", "17:00"].map((time) => greeting(at(`2027-01-10T${time}`))),
     ["Good evening", "Good morning", "Good afternoon", "Good evening"],
   );
-});
-
-test("a college heads its branches only when it has several", () => {
-  const branches = [
-    { name: "Vizag", college: "A College" },
-    { name: "Hyderabad", college: "B College" },
-    { name: "Pune", college: "B College" },
-    { name: "Bhopal", college: "C College" },
-  ];
-  const { alone, shared } = byCollege(branches);
-  assert.deepEqual(alone.map(({ name }) => name), ["Bhopal", "Vizag"]);
-  assert.deepEqual(shared, [["B College", [branches[1], branches[2]]]]);
 });

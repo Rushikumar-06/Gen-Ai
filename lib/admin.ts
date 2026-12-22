@@ -116,7 +116,7 @@ export async function getContent(kind: Kind, id: string) {
   const mine = <T extends { branchId: string | null }>(item: T | null) =>
     item && canReach(admin, item.branchId) ? item : notFound();
   const where = { id };
-  const include = { category: { select: { slug: true, name: true, color: true } }, ...BRANCH };
+  const include = { category: { select: { slug: true, name: true } }, ...BRANCH };
   if (kind === "articles") return { kind, item: mine(await prisma.article.findUnique({ where, include })) };
   if (kind === "updates") return { kind, item: mine(await prisma.update.findUnique({ where, include })) };
   if (kind === "events") return { kind, item: mine(await prisma.event.findUnique({ where, include })) };
@@ -133,7 +133,7 @@ export async function formFields(kind: Kind): Promise<Field[]> {
   ]);
   const options: Partial<Record<Field["type"], Record<string, string>>> = {
     category: Object.fromEntries(categories.map(({ id, name }) => [id, name])),
-    branch: Object.fromEntries(branches.map(({ id, name, college }) => [id, `${name}, ${college}`])),
+    branch: Object.fromEntries(branches.map(({ id, name }) => [id, name])),
   };
   return FIELDS[kind]
     .filter(({ type }) => type !== "branch" || branches.length > 0)

@@ -6,7 +6,6 @@ import { BranchForm } from "@/components/branch-editor";
 import { Icon } from "@/components/icon";
 import { Empty } from "@/components/ui";
 import { requireSuper } from "@/lib/admin";
-import { STRANDS } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Branches" };
@@ -14,17 +13,12 @@ export const metadata: Metadata = { title: "Branches" };
 export default async function BranchesPage() {
   await requireSuper();
   const branches = await prisma.branch.findMany({
-    orderBy: [{ college: "asc" }, { name: "asc" }],
+    orderBy: { name: "asc" },
     include: {
       people: { where: { role: "BRANCH_PRESIDENT" }, select: { name: true }, orderBy: { name: "asc" } },
       _count: { select: { people: { where: { role: "STUDENT" } }, events: true, articles: true } },
     },
   });
-  const colors = Object.keys(STRANDS);
-  const used = branches.map(({ color }) => color);
-  const count = (color: string) => used.filter((value) => value === color).length;
-  const next = colors.reduce((best, color) => (count(color) < count(best) ? color : best), colors[0]);
-  const colleges = [...new Set(branches.map(({ college }) => college))];
 
   return (
     <>
@@ -45,7 +39,6 @@ export default async function BranchesPage() {
                         <span className="heading block text-lg break-words">
                           <BranchName branch={branch} />
                         </span>
-                        <span className="block break-words">{branch.college}</span>
                         <span className="block text-[0.9375rem] text-muted">
                           {people.length > 0 ? `Led by ${people.map(({ name }) => name).join(", ")}` : "No president yet"}
                           {`, ${total.people} ${total.people === 1 ? "student" : "students"}, ${total.events} ${total.events === 1 ? "event" : "events"}`}
@@ -55,7 +48,7 @@ export default async function BranchesPage() {
                       <span className="sr-only">Edit</span>
                     </summary>
                     <div className="pt-4 pb-3">
-                      <BranchForm branch={branch} colleges={colleges} color={branch.color} />
+                      <BranchForm branch={branch} />
                       <Link href={`/branches/${branch.slug}`} className="link mt-4 inline-flex min-h-11 items-center">
                         Open its page
                       </Link>
@@ -68,7 +61,7 @@ export default async function BranchesPage() {
         </div>
         <section className="panel">
           <h2 className="heading mb-4 text-xl">Add a branch</h2>
-          <BranchForm key={branches.length} colleges={colleges} color={next} />
+          <BranchForm key={branches.length} />
         </section>
       </div>
     </>

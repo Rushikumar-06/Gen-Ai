@@ -17,8 +17,8 @@ export function JoinForm({ token, email }: { token: string; email: string }) {
         type="password"
         state={state}
         autoComplete="new-password"
-        minLength={12}
-        help="At least 12 characters."
+        minLength={6}
+        help="At least 6 characters."
       />
       <Field name="again" label="The same password again" type="password" state={state} autoComplete="new-password" />
       <Problem state={state} />

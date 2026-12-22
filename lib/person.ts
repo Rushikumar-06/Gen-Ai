@@ -26,7 +26,7 @@ export const getPerson = cache(async () => {
       role: true,
       branchId: true,
       canInvite: true,
-      branch: { select: { slug: true, name: true, college: true, color: true } },
+      branch: { select: { slug: true, name: true } },
       profile: { select: { handle: true, isPublic: true } },
     },
   });

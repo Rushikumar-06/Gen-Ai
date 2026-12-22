@@ -1,15 +1,14 @@
-import { strandOf, STRANDS } from "@/lib/content";
 import { strandPaths } from "@/lib/strands";
 
-const COLORS = Object.keys(STRANDS).slice(0, 5);
+const STRANDS = [0, 1, 2, 3, 4];
 
 export function Message({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-[min(40rem,74dvh)] flex-col justify-center py-12">
-      <svg aria-hidden viewBox={`0 0 100 ${COLORS.length * 100}`} preserveAspectRatio="none" className="loose">
-        {COLORS.map((color, i) => (
-          <g key={color} style={strandOf(color)}>
-            {strandPaths(i, COLORS.length).map((path) => (
+      <svg aria-hidden viewBox={`0 0 100 ${STRANDS.length * 100}`} preserveAspectRatio="none" className="loose">
+        {STRANDS.map((i) => (
+          <g key={i}>
+            {strandPaths(i, STRANDS.length).map((path) => (
               <path key={path} d={path} vectorEffect="non-scaling-stroke" />
             ))}
           </g>

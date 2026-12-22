@@ -16,7 +16,7 @@ const env = z
     TEST_BRANCH_PRESIDENT_EMAIL: email("president"),
     TEST_CONTENT_MANAGER_EMAIL: email("manager"),
     TEST_STUDENT_EMAIL: email("student"),
-    TEST_PASSWORD: z.string().min(12, "Use at least 12 characters"),
+    TEST_PASSWORD: z.string().min(6, "Use at least 6 characters"),
   })
   .safeParse(process.env);
 
@@ -30,14 +30,12 @@ const at = (days: number, time: string) => fromInputValue(`${toInputValue(inDays
 const published = (daysAgo: number) => ({ status: "PUBLISHED" as const, publishedAt: inDays(-daysAgo) });
 const passwordHash = await bcrypt.hash(env.data.TEST_PASSWORD, 12);
 
-const TECH = "Sample Institute of Technology";
-const UNI = "Sample University";
 const branches = [
-  { slug: "hyderabad", name: "Hyderabad", college: TECH, color: "azure", description: "The first branch. Weekly build nights and the campus hackathon." },
-  { slug: "bengaluru", name: "Bengaluru", college: TECH, color: "magenta", description: "Research reading group on Tuesdays, demos once a month." },
-  { slug: "chennai", name: "Chennai", college: TECH, color: "orange", description: null },
-  { slug: "pune", name: "Pune", college: UNI, color: "indigo", description: "Mostly first and second years, learning Python together." },
-  { slug: "mumbai", name: "Mumbai", college: UNI, color: "coral", description: null },
+  { slug: "hyderabad", name: "Hyderabad", description: "The first branch. Weekly build nights and the campus hackathon." },
+  { slug: "bengaluru", name: "Bengaluru", description: "Research reading group on Tuesdays, demos once a month." },
+  { slug: "chennai", name: "Chennai", description: null },
+  { slug: "pune", name: "Pune", description: "Mostly first and second years, learning Python together." },
+  { slug: "mumbai", name: "Mumbai", description: null },
 ];
 for (const data of branches) await prisma.branch.upsert({ where: { slug: data.slug }, update: data, create: data });
 const branchIds = Object.fromEntries((await prisma.branch.findMany()).map(({ slug, id }) => [slug, id]));
