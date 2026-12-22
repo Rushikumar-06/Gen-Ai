@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { COLORS, HOME_SECTIONS, REG_MODES, REG_STATUSES, SOCIALS, type Kind } from "./content.ts";
+import { needsBranch, STAFF_ROLES, type Role, type StaffRole } from "./access.ts";
+import {
+  ENTRY_KINDS,
+  HOME_SECTIONS,
+  REG_MODES,
+  REG_STATUSES,
+  REPORT_REASONS,
+  SOCIALS,
+  type Kind,
+} from "./content.ts";
 import { fromInputValue } from "./rules.ts";
 
 z.config({ jitless: true });
@@ -61,6 +70,12 @@ const slug = z
 
 const category = z.string("Choose an option.").min(1, "Choose an option.").max(50);
 
+const branch = z
+  .string()
+  .max(50)
+  .default("")
+  .transform((value) => value || null);
+
 export const schemas = {
   articles: z.object({
     title: required("Title", 150),
@@ -68,6 +83,7 @@ export const schemas = {
     body: required("Article", 100_000),
     categoryId: category,
     author: required("Author", 100),
+    branchId: branch,
     coverUrl: image,
     slug,
   }),
@@ -75,8 +91,9 @@ export const schemas = {
     title: required("Title", 150),
     description: required("Short description", 500),
     categoryId: category,
-    source: required("Source", 100),
-    externalUrl: link,
+    source: optional(100),
+    externalUrl: optionalLink,
+    branchId: branch,
     deadline: optionalDateTime,
     isFeatured: z.boolean(),
   }),
@@ -85,6 +102,7 @@ export const schemas = {
       title: required("Name", 150),
       description: required("Description", 5000),
       categoryId: category,
+      branchId: branch,
       startAt: dateTime("Enter when the event starts."),
       endAt: optionalDateTime,
       venue: required("Venue or online link", 300),
@@ -115,6 +133,7 @@ export const schemas = {
     title: required("Name", 150),
     description: required("Short description", 300),
     builders: required("Built by", 300),
+    branchId: branch,
     body: optional(100_000),
     coverUrl: image,
     demoUrl: optionalLink,
@@ -125,6 +144,7 @@ export const schemas = {
     name: required("Name", 100),
     role: required("Role", 100),
     bio: optional(600),
+    branchId: branch,
     photoUrl: image,
     linkedinUrl: optionalLink,
     githubUrl: optionalLink,
@@ -161,6 +181,7 @@ const socials = Object.fromEntries(Object.keys(SOCIALS).map((name) => [name, web
 export const settingsSchema = z
   .object({
     name: required("Club name", 60),
+    college: text(100),
     description: required("Description", 300),
     logoUrl: imageAddress,
     shareImageUrl: imageAddress,
@@ -178,6 +199,9 @@ export const settingsSchema = z
     updatesIntro: text(300),
     eventsIntro: text(300),
     projectsIntro: text(300),
+    discussionsIntro: text(300),
+    studentsIntro: text(300),
+    branchesIntro: text(300),
     contactIntro: text(300),
     about: text(50_000),
     privacy: text(50_000),
@@ -205,7 +229,7 @@ export const settingsSchema = z
           visible: z.boolean(),
         }),
       )
-      .max(10, "Use at most 10 menu links."),
+      .max(12, "Use at most 12 menu links."),
   })
   .refine((value) => !value.announcementOn || value.announcementText, {
     path: ["announcementText"],
@@ -220,10 +244,7 @@ export const settingsSchema = z
     error: "Enter where the second button goes.",
   });
 
-export const categorySchema = z.object({
-  name: required("Name", 40),
-  color: choice(COLORS),
-});
+export const categorySchema = z.object({ name: required("Name", 40) });
 
 const email = z
   .string("Email is required.")
@@ -252,15 +273,90 @@ export const messageSchema = z.object({
 
 export const passwordSchema = z
   .string()
-  .min(12, "Use at least 12 characters.")
+  .min(6, "Use at least 6 characters.")
   .refine((value) => new TextEncoder().encode(value).length <= 72, "Use a shorter password.");
 
 export const nameSchema = z.object({ name: required("Name", 100) });
 
-export const inviteSchema = nameSchema.extend({
-  email,
-  role: z.enum(["OWNER", "EDITOR"], "Choose a role."),
+const STAFF_ROLE_NAMES = Object.keys(STAFF_ROLES) as StaffRole[];
+const hasBranch = ({ role, branchId }: { role: Role; branchId: string | null }) => !needsBranch(role) || branchId !== null;
+const branchMissing = { path: ["branchId"], error: "Choose a branch for this role." };
+
+export const inviteSchema = nameSchema
+  .extend({ email, role: choice(STAFF_ROLES), branchId: branch })
+  .refine(hasBranch, branchMissing);
+
+export const placementSchema = z
+  .object({ role: z.enum([...STAFF_ROLE_NAMES, "STUDENT"]), branchId: branch, canInvite: z.boolean().default(true) })
+  .refine(hasBranch, branchMissing);
+
+const ownBranch = z.string("Choose your branch.").min(1, "Choose your branch.").max(50);
+
+export const signUpSchema = nameSchema
+  .extend({ email, password: passwordSchema, again: z.string().default(""), branchId: ownBranch })
+  .refine(({ password, again }) => password === again, {
+    path: ["again"],
+    error: "The two passwords don’t match.",
+    when: ({ value }) => passwordSchema.safeParse((value as { password?: unknown }).password).success,
+  });
+
+export const detailsSchema = nameSchema.extend({ branchId: ownBranch });
+
+export const branchSchema = z.object({ name: required("Name", 60), description: optional(300) });
+
+export const submissionSchemas = {
+  article: schemas.articles.pick({ title: true, description: true, body: true, categoryId: true }),
+  opportunity: schemas.updates
+    .pick({ title: true, description: true, categoryId: true, deadline: true })
+    .extend({ source: required("Source", 100), externalUrl: link }),
+};
+
+export const noteSchema = required("A note", 1000);
+
+const linkOn = (site: string, name: string) =>
+  webLink.refine((value) => {
+    if (!value) return true;
+    const host = URL.parse(value)?.hostname ?? "";
+    return host === site || host.endsWith(`.${site}`);
+  }, `Enter your ${name} link.`);
+
+export const profileSchema = z.object({
+  handle: slug.max(40, "Keep this under 40 characters."),
+  headline: optional(100),
+  bio: optional(1500),
+  skills: z
+    .string()
+    .max(1000, "That’s too long. Keep to your best 20 skills.")
+    .transform((value) => {
+      const seen = new Map(
+        value
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean)
+          .map((skill) => [skill.toLowerCase(), skill]),
+      );
+      return [...seen.values()];
+    })
+    .pipe(z.array(z.string().max(30, "Keep each skill under 30 characters.")).max(20, "Keep to your best 20 skills.")),
+  githubUrl: linkOn("github.com", "GitHub").transform((value) => value || null),
+  linkedinUrl: linkOn("linkedin.com", "LinkedIn").transform((value) => value || null),
+  websiteUrl: optionalLink,
+  entries: z
+    .array(
+      z.object({
+        kind: choice(ENTRY_KINDS),
+        title: required("Title", 120),
+        detail: text(500),
+        url: webLink,
+        when: text(40),
+      }),
+    )
+    .max(40, "Keep to 40 entries."),
 });
+
+export const threadSchema = z.object({ title: required("Title", 150), body: required("Your post", 5000) });
+export const replySchema = z.object({ body: required("Your reply", 5000) });
+export const reportSchema = z.object({ reason: choice(REPORT_REASONS) });
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),

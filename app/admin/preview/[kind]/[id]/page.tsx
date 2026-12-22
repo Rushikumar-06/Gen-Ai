@@ -6,7 +6,7 @@ import { MemberCard } from "@/components/member";
 import { Motion } from "@/components/motion";
 import { ProjectView } from "@/components/project";
 import { SiteShell } from "@/components/site-shell";
-import { UpdateList } from "@/components/update";
+import { UpdateView } from "@/components/update";
 import { getContent, parseKind } from "@/lib/admin";
 import { withPhotos } from "@/lib/queries";
 
@@ -19,16 +19,16 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
 
   return (
     <>
-      <div className="bg-hot-soft text-hot">
+      <aside aria-label="Preview" className="bg-hot-soft text-hot">
         <p className="mx-auto flex max-w-[88rem] flex-wrap justify-between gap-x-6 gap-y-1 px-5 py-3 font-semibold md:px-8">
-          {content.item.status === "DRAFT"
-            ? "Preview of a draft. Only admins can see this page."
-            : "Preview. This is published."}
+          {content.item.status === "PUBLISHED"
+            ? "Preview. This is published."
+            : "Preview. Only the club’s staff can see this page."}
           <Link className="underline underline-offset-4" href={`/admin/${content.kind}/${id}`}>
             Back to editing
           </Link>
         </p>
-      </div>
+      </aside>
       <SiteShell>
         <Motion>
           {content.kind === "articles" && <ArticleView article={(await withPhotos("articles", [content.item]))[0]} />}
@@ -39,11 +39,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
               <MemberCard member={content.item} />
             </ul>
           )}
-          {content.kind === "updates" && (
-            <div className="pt-12">
-              <UpdateList updates={[content.item]} now={now} heading="h2" full />
-            </div>
-          )}
+          {content.kind === "updates" && <UpdateView update={content.item} now={now} />}
         </Motion>
       </SiteShell>
     </>

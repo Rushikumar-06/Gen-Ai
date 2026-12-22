@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./prisma/env.ts";
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({

@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: { loader: "custom", loaderFile: "./lib/image-loader.ts" },
+  async redirects() {
+    return [{ source: "/admin/login", destination: "/sign-in", permanent: true }];
+  },
   async headers() {
     return [
       {
@@ -15,7 +18,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(registration|admin/join)/:path*",
+        source: "/(registration|join)/:path*",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       {

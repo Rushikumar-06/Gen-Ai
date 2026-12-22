@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { COLORS } from "./content.ts";
 
 const shine = (hex: string) => {
   const [r, g, b] = [1, 3, 5]
@@ -13,9 +13,14 @@ const contrast = (a: string, b: string) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-test("topic labels are readable in both themes", () => {
-  for (const [name, { light, dark }] of Object.entries(COLORS)) {
-    for (const back of ["#ffffff", "#f5f6fa"]) assert.ok(contrast(light, back) >= 4.5, `${name} on ${back}`);
-    for (const back of ["#0a0e20", "#19213f"]) assert.ok(contrast(dark, back) >= 4.5, `${name} on ${back}`);
-  }
+test("text colors are readable in both themes", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const token = (name: string) => {
+    const [, light, dark] = css.match(new RegExp(`--${name}: light-dark\\((#\\w{6}), (#\\w{6})\\)`)) ?? [];
+    assert.ok(light && dark, `--${name} is missing`);
+    return [light, dark];
+  };
+  for (const name of ["ink", "muted", "accent", "hot", "good", "danger"])
+    for (const back of ["bg", "sunken"])
+      token(name).forEach((text, i) => assert.ok(contrast(text, token(back)[i]) >= 4.5, `${name} on ${back}, theme ${i}`));
 });

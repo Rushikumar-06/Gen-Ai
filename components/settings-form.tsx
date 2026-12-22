@@ -126,7 +126,7 @@ export function SettingsForm({ defaults }: { defaults: SiteSettings }) {
       <button
         type="button"
         className="button-quiet mt-4"
-        disabled={menu.fields.length >= 10}
+        disabled={menu.fields.length >= 12}
         onClick={() => menu.append({ label: "", href: "", visible: true })}
       >
         <Icon name="plus" />

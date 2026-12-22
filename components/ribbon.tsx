@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { RIBBON_SHADER, RIBBON_START } from "@/lib/ribbon";
-import { gsap, MOVING, ScrollTrigger, useGSAP } from "./motion";
+import { gsap, ScrollTrigger } from "./motion";
 
 const WIDE = "(min-width: 64rem)";
 
@@ -111,19 +111,6 @@ function start(canvas: HTMLCanvasElement, show: (live: boolean) => void) {
 export function Ribbon() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-
-  useGSAP(
-    () => {
-      gsap.matchMedia().add(MOVING, () => {
-        gsap.to("img, canvas", {
-          yPercent: 22,
-          ease: "none",
-          scrollTrigger: { trigger: box.current, start: "top top", end: "bottom top", scrub: true },
-        });
-      }, box);
-    },
-    { scope: box },
-  );
 
   useEffect(() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)");

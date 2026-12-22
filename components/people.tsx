@@ -1,227 +1,227 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { toast } from "sonner";
-import { changePassword, invite, resetLink, saveName, setRole, type LinkResult } from "@/app/admin/people-actions";
-import type { ActionResult, Failure } from "@/lib/guard";
-import { useAction } from "./action-button";
+import { useState } from "react";
+import {
+  deletePerson,
+  invite,
+  placePerson,
+  resetLink,
+  suspend,
+  type LinkResult,
+} from "@/app/admin/people-actions";
+import { needsBranch, roleLabel, STAFF_ROLES, type Role, type StaffRole } from "@/lib/access";
+import { useSubmit } from "./account-forms";
+import { ActionButton, useAction } from "./action-button";
+import { BranchOptions } from "./branch-options";
 import { CopyButton } from "./copy-button";
+import { Field } from "./fields";
 
-const OFFLINE: Failure = { ok: false, error: "Couldn’t reach the server. Try again." };
+type Choice = { id: string; name: string };
+type Link = LinkResult & { ok: true };
 
-function useSubmit() {
-  const [pending, startTransition] = useTransition();
-  const [fields, setFields] = useState<Record<string, string>>({});
-  const submit = <T extends { ok: true }>(action: () => Promise<T | Failure>, onDone: (result: T) => void) =>
-    startTransition(async () => {
-      const result = await action().catch(() => OFFLINE);
-      setFields(("fields" in result && result.fields) || {});
-      if (result.ok) onDone(result as T);
-      else toast.error((result as Failure).error);
-    });
-  return { pending, fields, submit };
-}
-
-function TextField({ label, error, ...props }: { label: string; error?: string } & React.ComponentProps<"input">) {
-  const id = useId();
+function OneTimeLink({ link, name, life }: { link: Link; name: string; life: string }) {
+  const body = `Hi ${name},\n\nUse this link to set your password. It works once, for ${life}.\n\n${link.url}\n`;
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block font-semibold">
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...props}
-      />
-      {error && (
-        <p id={`${id}-error`} className="mt-1.5 font-semibold text-danger">
-          {error}
-        </p>
-      )}
+    <div role="status" className="card-pop rounded-xl bg-good-soft p-5">
+      <p className="font-semibold">
+        Send this to {name} at {link.email}. It works once, for {life}, and won’t be shown again.
+      </p>
+      <p className="mt-2 mb-3 font-mono text-sm break-all">{link.url}</p>
+      <div className="flex flex-wrap gap-2.5">
+        <CopyButton text={link.url}>Copy link</CopyButton>
+        <a
+          className="button-quiet px-4"
+          href={`mailto:${encodeURIComponent(link.email).replace("%40", "@")}?subject=${encodeURIComponent("Set your password")}&body=${encodeURIComponent(body)}`}
+        >
+          Open in email
+        </a>
+      </div>
     </div>
   );
 }
 
-function OneTimeLink({ url, note }: { url: string; note: string }) {
-  return (
-    <div role="status" className="rounded-xl bg-good-soft p-5">
-      <p className="font-semibold">{note}</p>
-      <p className="mt-2 mb-3 font-mono text-sm break-all">{url}</p>
-      <CopyButton text={url}>Copy link</CopyButton>
-    </div>
+const BranchField = ({
+  role,
+  branches,
+  value,
+  error,
+}: {
+  role: Role;
+  branches: Choice[];
+  value: string;
+  error?: string;
+}) =>
+  role === "SUPER_ADMIN" ? null : (
+    <Field
+      name="branchId"
+      label="Branch"
+      defaultValue={value}
+      error={error}
+      help={role === "CONTENT_MANAGER" ? "Leave it on All branches for someone who looks after club-wide posts." : undefined}
+      options={
+        <>
+          <option value="" disabled={needsBranch(role)}>
+            {needsBranch(role) ? "Choose a branch" : "All branches"}
+          </option>
+          <BranchOptions branches={branches} />
+        </>
+      }
+    />
   );
-}
 
-export function InviteForm() {
+export function InviteForm({ branches, only, at = "" }: { branches: Choice[]; only?: Choice; at?: string }) {
   const router = useRouter();
   const { pending, fields, submit } = useSubmit();
-  const [link, setLink] = useState<{ url: string; name: string } | null>(null);
+  const [role, setRole] = useState<StaffRole>("CONTENT_MANAGER");
+  const [sent, setSent] = useState<{ link: Link; name: string } | null>(null);
   return (
     <div className="grid gap-5">
       <form
+        noValidate
         className="grid gap-5"
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
-          const values = Object.fromEntries(new FormData(form));
-          submit<LinkResult & { ok: true }>(
+          const values = { role, branchId: only?.id, ...Object.fromEntries(new FormData(form)) };
+          submit<Link>(
             () => invite(values),
-            ({ url }) => {
-              setLink({ url, name: String(values.name) });
+            (link) => {
+              setSent({ link, name: String(new FormData(form).get("name")) });
               form.reset();
+              setRole("CONTENT_MANAGER");
               router.refresh();
             },
           );
         }}
       >
-        <TextField label="Name" name="name" required maxLength={100} error={fields.name} />
-        <TextField label="Email" name="email" type="email" required maxLength={200} error={fields.email} />
-        <fieldset>
-          <legend className="mb-1.5 font-semibold">Role</legend>
-          {[
-            ["EDITOR", "Editor", "Content, attendees, inbox and images"],
-            ["OWNER", "Owner", "Everything, including settings and people"],
-          ].map(([value, label, note]) => (
-            <label key={value} className="flex min-h-11 items-start gap-3 py-2">
-              <input
-                type="radio"
-                name="role"
-                value={value}
-                defaultChecked={value === "EDITOR"}
-                className="mt-0.5 size-5 accent-accent"
-              />
-              <span>
-                <span className="block font-semibold">{label}</span>
-                <span className="text-muted">{note}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <Field name="name" label="Name" maxLength={100} error={fields.name} />
+        <Field name="email" label="Email" type="email" maxLength={200} error={fields.email} />
+        {only ? (
+          <p className="text-muted">
+            They’ll be a Content Manager for {only.name}: articles, updates, submissions and discussions.
+          </p>
+        ) : (
+          <>
+            <fieldset>
+              <legend className="mb-1.5 font-semibold">Role</legend>
+              {(Object.keys(STAFF_ROLES) as StaffRole[]).reverse().map((value) => (
+                <label key={value} className="flex min-h-11 items-start gap-3 py-2">
+                  <input
+                    type="radio"
+                    name="role"
+                    value={value}
+                    checked={role === value}
+                    onChange={() => setRole(value)}
+                    className="mt-0.5 size-5 accent-accent"
+                  />
+                  <span>
+                    <span className="block font-semibold">{STAFF_ROLES[value].label}</span>
+                    <span className="text-muted">{STAFF_ROLES[value].note}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <BranchField key={`${role}-${at}`} role={role} branches={branches} value={at} error={fields.branchId} />
+          </>
+        )}
         <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
           {pending ? "Making the link" : "Make an invite link"}
         </button>
       </form>
-      {link && (
-        <OneTimeLink
-          url={link.url}
-          note={`Send this to ${link.name} yourself. It works once, for three days, and won’t be shown again.`}
-        />
-      )}
+      {sent && <OneTimeLink {...sent} life="three days" />}
     </div>
   );
 }
 
-export function PersonControls({ id, name, role }: { id: string; name: string; role: "OWNER" | "EDITOR" }) {
+export function PersonControls({
+  person,
+  branches,
+}: {
+  person: { id: string; name: string; role: Role; branchId: string | null; canInvite: boolean; suspended: boolean };
+  branches?: Choice[];
+}) {
+  const { id, name, suspended } = person;
   const [busy, run] = useAction();
   const { pending, submit } = useSubmit();
-  const [url, setUrl] = useState("");
+  const [role, setRole] = useState(person.role);
+  const [link, setLink] = useState<Link | null>(null);
+  const student = person.role === "STUDENT";
+  const word = student ? "account" : "access";
   return (
-    <>
-      <label className="flex items-center gap-2">
-        <span className="sr-only">Role for {name}</span>
-        <select
-          className="input w-32"
-          value={role}
-          disabled={busy}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (next === "OWNER" && !confirm(`Make ${name} an owner? They’ll be able to change settings and people.`)) return;
-            run(() => setRole(id, next), "Role changed");
+    <div className="grid gap-5 pt-3 pb-2">
+      {branches && !student && (
+        <form
+          className="grid items-end gap-4 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = Object.fromEntries(new FormData(event.currentTarget));
+            const text = `${roleLabel(role)} can do this: ${role === "STUDENT" ? "post like any other student" : STAFF_ROLES[role].note.toLowerCase()}. Save it for ${name}?`;
+            if (role !== person.role && !confirm(text)) return;
+            run(() => placePerson(id, { ...values, canInvite: values.canInvite === "on" }), "Role saved");
           }}
         >
-          <option value="EDITOR">Editor</option>
-          <option value="OWNER">Owner</option>
-        </select>
-      </label>
-      <button
-        type="button"
-        className="text-button"
-        disabled={pending}
-        onClick={() => submit<LinkResult & { ok: true }>(() => resetLink(id), (result) => setUrl(result.url))}
-      >
-        Reset password<span className="sr-only"> for {name}</span>
-      </button>
-      {url && (
-        <div className="basis-full">
-          <OneTimeLink
-            url={url}
-            note={`Send this to ${name} yourself. It works once, for one day, and won’t be shown again.`}
+          <Field
+            name="role"
+            label="Role"
+            defaultValue={person.role}
+            onChange={(event) => setRole(event.target.value as Role)}
+            options={
+              <>
+                {Object.entries(STAFF_ROLES).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+                <option value="STUDENT">Student</option>
+              </>
+            }
           />
-        </div>
+          <BranchField key={role} role={role} branches={branches} value={person.branchId ?? ""} />
+          {role === "BRANCH_PRESIDENT" && (
+            <label className="flex min-h-11 items-center gap-3 font-semibold">
+              <input type="checkbox" name="canInvite" defaultChecked={person.canInvite} className="size-5 accent-accent" />
+              May invite Content Managers
+            </label>
+          )}
+          <button className="button justify-self-start" disabled={busy} aria-busy={busy}>
+            Save role
+          </button>
+        </form>
       )}
-    </>
-  );
-}
-
-export function NameForm({ name }: { name: string }) {
-  const router = useRouter();
-  const { pending, fields, submit } = useSubmit();
-  return (
-    <form
-      className="grid gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const values = Object.fromEntries(new FormData(event.currentTarget));
-        submit<ActionResult & { ok: true }>(
-          () => saveName(values),
-          () => {
-            toast.success("Name saved");
-            router.refresh();
-          },
-        );
-      }}
-    >
-      <TextField label="Name" name="name" defaultValue={name} required maxLength={100} autoComplete="name" error={fields.name} />
-      <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
-        Save name
-      </button>
-    </form>
-  );
-}
-
-export function PasswordForm({ email }: { email: string }) {
-  const { pending, fields, submit } = useSubmit();
-  return (
-    <form
-      className="grid gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const data = new FormData(form);
-        submit<ActionResult & { ok: true }>(
-          () => changePassword({ current: String(data.get("current")), password: String(data.get("password")) }),
-          () => {
-            toast.success("Password changed. Other devices are signed out.");
-            form.reset();
-          },
-        );
-      }}
-    >
-      <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
-      <TextField
-        label="Current password"
-        name="current"
-        type="password"
-        required
-        autoComplete="current-password"
-        error={fields.current}
-      />
-      <TextField
-        label="New password, at least 12 characters"
-        name="password"
-        type="password"
-        required
-        minLength={12}
-        autoComplete="new-password"
-        error={fields.password}
-      />
-      <button className="button justify-self-start" disabled={pending} aria-busy={pending}>
-        {pending ? "Changing" : "Change password"}
-      </button>
-    </form>
+      <div className="flex flex-wrap items-center gap-x-6">
+        <button
+          type="button"
+          className="text-button"
+          disabled={pending}
+          onClick={() => submit<Link>(() => resetLink(id), setLink)}
+        >
+          Make a password link<span className="sr-only"> for {name}</span>
+        </button>
+        <ActionButton
+          action={suspend.bind(null, id, !suspended)}
+          question={
+            suspended
+              ? undefined
+              : `Suspend ${name}? They’re signed out straight away and can’t sign in or post until you lift it.`
+          }
+          done={suspended ? `${name} can sign in again` : `${name} is suspended`}
+        >
+          {suspended ? "Lift the suspension" : "Suspend"}
+          <span className="sr-only"> of {name}</span>
+        </ActionButton>
+        {branches && (
+          <ActionButton
+            action={deletePerson.bind(null, id)}
+            question={`Delete ${name}’s ${word}? Their profile, event places and unpublished work go too. This can’t be undone.`}
+            done={`Deleted ${name}`}
+            className="text-button text-danger"
+          >
+            Delete<span className="sr-only"> {name}</span>
+          </ActionButton>
+        )}
+      </div>
+      {link && <OneTimeLink link={link} name={name} life="one day" />}
+    </div>
   );
 }

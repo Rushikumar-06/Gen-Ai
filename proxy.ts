@@ -28,10 +28,9 @@ function secured(request: NextRequest) {
 }
 
 const admin = auth((request) => {
-  const { pathname, origin } = request.nextUrl;
-  const open = pathname === "/admin/login" || pathname.startsWith("/admin/join/");
-  if (!request.auth && !open && !request.headers.has("next-action"))
-    return Response.redirect(new URL("/admin/login", origin));
+  const { pathname, search, origin } = request.nextUrl;
+  if (!request.auth && !request.headers.has("next-action"))
+    return Response.redirect(new URL(`/sign-in?next=${encodeURIComponent(pathname + search)}`, origin));
   return secured(request);
 }) as unknown as NextProxy;
 

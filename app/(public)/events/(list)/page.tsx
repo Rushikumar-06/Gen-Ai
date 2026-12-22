@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { BranchMenu } from "@/components/branch";
 import { EventList } from "@/components/event";
-import { Empty, href, one, Page, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { getPageText, listCategories, listEvents, PAGE_SIZE } from "@/lib/queries";
+import { Empty, Filters, href, one, Page, PageIntro, pageNumber, Pagination, Tabs } from "@/components/ui";
+import { getPageText, listBranches, listCategories, listEvents, PAGE_SIZE } from "@/lib/queries";
 
 export const generateMetadata = () => getPageText("events");
 
@@ -11,45 +12,55 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
   const tab = past ? "past" : undefined;
   const page = pageNumber(params.page);
   const now = new Date();
-  const categories = await listCategories("EVENT");
-  const category = categories.find(({ slug }) => slug === one(params.type))?.slug;
-  const [text, { items, total }] = await Promise.all([
+  const [categories, branches, text] = await Promise.all([
+    listCategories("EVENT"),
+    listBranches(),
     getPageText("events"),
-    listEvents({ past, category, page, now }),
   ]);
+  const type = categories.find(({ slug }) => slug === one(params.type))?.slug;
+  const branch = branches.find(({ slug }) => slug === one(params.branch));
+  const { items, total } = await listEvents({ past, category: type, branch: branch?.slug, page, now });
+  const kept = { tab, type, branch: branch?.slug };
 
   return (
     <Page>
-      <PageIntro title={text.title}>{text.description}</PageIntro>
-      <div className="mb-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
-        <Tabs
-          label="Event dates"
-          items={[
-            { href: href("/events", { type: category }), label: "Upcoming", active: !past },
-            { href: href("/events", { tab: "past", type: category }), label: "Past", active: past },
-          ]}
-        />
+      <PageIntro
+        title={text.title}
+        tools={
+          <Tabs
+            label="Event dates"
+            items={[
+              { href: href("/events", { ...kept, tab: undefined }), label: "Upcoming", active: !past },
+              { href: href("/events", { ...kept, tab: "past" }), label: "Past", active: past },
+            ]}
+          />
+        }
+      >
+        {text.description}
+      </PageIntro>
+      <Filters>
         <Tabs
           label="Event types"
           items={[
-            { href: href("/events", { tab }), label: "All types", active: !category },
+            { href: href("/events", { ...kept, type: undefined }), label: "All types", active: !type },
             ...categories.map(({ slug, name }) => ({
-              href: href("/events", { tab, type: slug }),
+              href: href("/events", { ...kept, type: slug }),
               label: name,
-              active: slug === category,
+              active: slug === type,
             })),
           ]}
         />
-      </div>
+        <BranchMenu branches={branches} path="/events" params={{ tab, type }} current={branch} />
+      </Filters>
       {items.length > 0 ? (
         <EventList events={items} now={now} />
       ) : (
         <Empty icon="calendar">
-          {category ? (
+          {type || branch ? (
             <>
-              No {past ? "past" : "upcoming"} events of this type.{" "}
+              No {past ? "past" : "upcoming"} events match.{" "}
               <Link className="link" href={href("/events", { tab })}>
-                Show all types
+                Show all {past ? "past" : "upcoming"} events
               </Link>
             </>
           ) : past ? (
@@ -64,7 +75,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
           )}
         </Empty>
       )}
-      <Pagination path="/events" params={{ tab, type: category }} page={page} total={total} size={PAGE_SIZE} />
+      <Pagination path="/events" params={kept} page={page} total={total} size={PAGE_SIZE} />
     </Page>
   );
 }

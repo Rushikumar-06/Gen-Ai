@@ -101,7 +101,7 @@ export function SearchDialog() {
             event.preventDefault();
             dialog.current?.close();
           }}
-          placeholder="Search articles, events and projects"
+          placeholder="Search articles, events, students"
           className="min-h-11 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />
         <button type="button" className="icon-button" onClick={() => dialog.current?.close()}>

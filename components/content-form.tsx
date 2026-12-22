@@ -104,7 +104,7 @@ export function ContentForm({
             <p>
               <StatusBadge status={status} />
               <span className="mt-2 block text-muted">
-                {published ? "Saved changes go live straight away." : "Only admins can see this."}
+                {published ? "Saved changes go live straight away." : "Only staff can see this."}
               </span>
             </p>
             {side.map(show)}

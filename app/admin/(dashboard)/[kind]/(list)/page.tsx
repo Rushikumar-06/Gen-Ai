@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { deleteContent } from "@/app/admin/actions";
 import { ActionButton } from "@/components/action-button";
-import { AdminTitle, SearchBox, StatusBadge } from "@/components/admin-ui";
+import { AdminTitle, StatusBadge } from "@/components/admin-ui";
+import { BranchMenu, BranchName } from "@/components/branch";
 import { Icon, iconFor } from "@/components/icon";
-import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { ADMIN_PAGE_SIZE, listContent, parseKind } from "@/lib/admin";
+import { Empty, href, one, pageNumber, Pagination, SearchField, Tabs } from "@/components/ui";
+import { isSuper } from "@/lib/access";
+import { ADMIN_PAGE_SIZE, listContent, parseKind, requireKind } from "@/lib/admin";
 import { KIND_LABELS } from "@/lib/content";
+import { listBranches } from "@/lib/queries";
 import { formatDate } from "@/lib/rules";
 
 export async function generateMetadata({ params }: PageProps<"/admin/[kind]">): Promise<Metadata> {
@@ -17,17 +20,26 @@ const STATUSES = { draft: "DRAFT", published: "PUBLISHED" } as const;
 
 export default async function ContentListPage({ params, searchParams }: PageProps<"/admin/[kind]">) {
   const kind = parseKind((await params).kind);
+  const admin = await requireKind(kind);
   const search = await searchParams;
   const query = one(search.q).trim().slice(0, 100);
   const status = (["draft", "published"] as const).find((value) => value === one(search.status));
   const page = pageNumber(search.page);
-  const { items, total } = await listContent(kind, { query, status: status && STATUSES[status], page });
+  const branches = isSuper(admin) ? await listBranches() : [];
+  const branch = branches.find(({ slug }) => slug === one(search.branch));
+  const kept = { q: query, status, branch: branch?.slug };
+  const { items, total } = await listContent(kind, {
+    query,
+    status: status && STATUSES[status],
+    branchId: branch?.id,
+    page,
+  });
   const { one: single, many } = KIND_LABELS[kind];
   const path = `/admin/${kind}`;
 
   return (
     <>
-      <AdminTitle title={many}>
+      <AdminTitle title={many} note={admin.branch && !isSuper(admin) ? `For ${admin.branch.name}` : undefined}>
         <Link href={`${path}/new`} className="button">
           <Icon name="plus" />
           New {single}
@@ -37,16 +49,24 @@ export default async function ContentListPage({ params, searchParams }: PageProp
         <Tabs
           label="Status"
           items={[
-            { href: href(path, { q: query }), label: "All", active: !status },
-            { href: href(path, { q: query, status: "published" }), label: "Published", active: status === "published" },
-            { href: href(path, { q: query, status: "draft" }), label: "Drafts", active: status === "draft" },
+            { href: href(path, { ...kept, status: undefined }), label: "All", active: !status },
+            { href: href(path, { ...kept, status: "published" }), label: "Published", active: status === "published" },
+            { href: href(path, { ...kept, status: "draft" }), label: "Drafts", active: status === "draft" },
           ]}
         />
-        <SearchBox action={path} query={query} label={`Search ${many.toLowerCase()}`} hidden={{ status }} />
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
+          <BranchMenu branches={branches} path={path} params={{ ...kept, branch: undefined }} current={branch} />
+          <SearchField
+            path={path}
+            query={query}
+            label={`Search ${many.toLowerCase()}`}
+            hidden={{ ...kept, q: undefined }}
+          />
+        </div>
       </div>
       {items.length === 0 && (
         <Empty icon={iconFor(path)}>
-          {query || status || page > 1 ? (
+          {query || status || branch || page > 1 ? (
             <>
               Nothing matches.{" "}
               <Link href={path} className="link">
@@ -69,6 +89,7 @@ export default async function ContentListPage({ params, searchParams }: PageProp
               </h2>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
                 <StatusBadge status={item.status} />
+                {isSuper(admin) && <BranchName branch={item.branch} />}
                 {item.startAt && <span>On {formatDate(item.startAt)}</span>}
                 <span>Edited {formatDate(item.updatedAt)}</span>
               </p>
@@ -94,7 +115,7 @@ export default async function ContentListPage({ params, searchParams }: PageProp
           </li>
         ))}
       </ul>
-      <Pagination path={path} params={{ q: query, status }} page={page} total={total} size={ADMIN_PAGE_SIZE} />
+      <Pagination path={path} params={kept} page={page} total={total} size={ADMIN_PAGE_SIZE} />
     </>
   );
 }

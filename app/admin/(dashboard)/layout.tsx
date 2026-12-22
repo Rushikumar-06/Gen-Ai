@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Toaster } from "sonner";
-import { Avatar } from "@/components/avatar";
+import { logOut } from "@/app/(gate)/actions";
 import { Brand } from "@/components/brand";
 import { Icon } from "@/components/icon";
-import { BottomNav, CollapseMenu, SideNav } from "@/components/site-nav";
+import { AccountCard, BottomNav, CollapseMenu, SideNav } from "@/components/site-nav";
 import { SkipLink } from "@/components/site-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Toasts } from "@/components/toasts";
+import { isSuper, kindsOf, managesPeople, roleLabel } from "@/lib/access";
 import { requireAdmin } from "@/lib/admin";
-import { KIND_LABELS, KINDS } from "@/lib/content";
+import { KIND_LABELS } from "@/lib/content";
+import { countReported } from "@/lib/discussions";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/queries";
-import { logOut } from "../actions";
+import { countWaiting } from "@/lib/submissions";
 
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s | Admin" },
@@ -20,36 +22,50 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [settings, unread] = await Promise.all([getSettings(), prisma.message.count({ where: { readAt: null } })]);
-  const owner = admin.role === "OWNER";
-  const dashboard = { href: "/admin", label: "Dashboard" };
-  const inbox = { href: "/admin/inbox", label: "Inbox", count: unread };
-  const content = [
-    ...KINDS.map((kind) => ({ href: `/admin/${kind}`, label: KIND_LABELS[kind].many })),
-    { href: "/admin/images", label: "Images" },
-    ...(owner ? [{ href: "/admin/categories", label: "Categories" }] : []),
+  const all = isSuper(admin);
+  const [settings, waiting, reported, unread] = await Promise.all([
+    getSettings(),
+    countWaiting(admin),
+    countReported(admin),
+    all ? prisma.message.count({ where: { readAt: null } }) : 0,
+  ]);
+  const people = managesPeople(admin);
+  const work = [
+    { href: "/admin", label: "Dashboard" },
+    { href: "/admin/submissions", label: "Submissions", count: waiting },
+    { href: "/admin/discussions", label: "Discussions", count: reported },
+    ...(all ? [{ href: "/admin/inbox", label: "Inbox", count: unread }] : []),
   ];
-  const site = owner
+  const content = [
+    ...kindsOf(admin).map((kind) => ({ href: `/admin/${kind}`, label: KIND_LABELS[kind].many })),
+    { href: "/admin/images", label: "Images" },
+  ];
+  const members = [
+    ...(people ? [{ href: "/admin/students", label: "Students" }] : []),
+    ...(people && admin.canInvite ? [{ href: "/admin/people", label: "Staff" }] : []),
+  ];
+  const site = all
     ? [
+        { href: "/admin/branches", label: "Branches" },
+        { href: "/admin/categories", label: "Categories" },
         { href: "/admin/settings", label: "Settings" },
-        { href: "/admin/people", label: "People" },
         { href: "/admin/activity", label: "Activity" },
       ]
     : [];
   const groups = [
-    { links: [dashboard] },
+    { links: work },
     { title: "Content", links: content },
-    { title: "Messages", links: [inbox] },
-    ...(owner ? [{ title: "Site", links: site }] : []),
+    ...(members.length > 0 ? [{ title: "People", links: members }] : []),
+    ...(all ? [{ title: "Site", links: site }] : []),
   ];
-  const tabs = ["/admin/articles", "/admin/events"].flatMap((href) => content.filter((link) => link.href === href));
-  const links = [dashboard, ...tabs, inbox, ...content.filter((link) => !tabs.includes(link)), ...site];
+  const tabs = [work[0], { ...work[1], label: "Review" }, content.find(({ href }) => href === "/admin/events") ?? content[0], work[2]];
+  const name = `${settings.name} admin`;
   return (
     <>
       <SkipLink />
       <div className="frame">
         <header className="topbar">
-          <Brand href="/admin" name={`${settings.name} admin`} logoUrl={settings.logoUrl} />
+          <Brand href="/admin" name={name} logoUrl={settings.logoUrl} />
           <div className="flex">
             <Link href="/" className="icon-button">
               <Icon name="external" />
@@ -61,22 +77,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <header className="sidebar">
           <Brand
             href="/admin"
-            name={`${settings.name} admin`}
+            name={name}
             logoUrl={settings.logoUrl}
             hideName
-            className="mb-4 justify-center wide:justify-start wide:px-2"
+            className="mb-3 justify-center wide:justify-start wide:px-2"
           />
           <SideNav groups={groups} />
-          <div className="sticky -bottom-3 mt-auto -mb-3 grid gap-0.5 border-t bg-bg pt-2 pb-3">
-            <Link href="/admin/account" className="nav-link">
-              <Avatar name={admin.name} size={26} />
-              <span className="max-w-full truncate">
-                <span className="hidden wide:inline">{admin.name}</span>
-                <span className="wide:hidden">Account</span>
-              </span>
-            </Link>
+          <div className="sidebar-foot">
+            <AccountCard
+              href="/admin/account"
+              account={{
+                name: admin.name,
+                place: admin.branch?.name ?? roleLabel(admin.role),
+              }}
+            />
             <div className="nav-tools">
-              <Link href="/" className="nav-link" title="View site">
+              <Link href="/" className="nav-link" title="View the site">
                 <Icon name="external" className="size-5" />
                 <span>View site</span>
               </Link>
@@ -94,7 +110,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <main id="main" tabIndex={-1} className="content outline-none">
           {children}
         </main>
-        <BottomNav links={links}>
+        <BottomNav tabs={tabs} rest={[...work, ...content, ...members, ...site].filter(({ href }) => !tabs.some((tab) => tab.href === href))}>
           <div className="mt-4 flex items-center gap-6">
             <Link href="/admin/account" className="text-button">
               Account
@@ -105,7 +121,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </BottomNav>
       </div>
-      <Toaster position="top-center" theme="system" richColors closeButton />
+      <Toasts />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { deleteContent } from "@/app/admin/actions";
 import { ActionButton } from "@/components/action-button";
 import { AdminTitle } from "@/components/admin-ui";
@@ -7,6 +8,7 @@ import { ContentForm } from "@/components/content-form";
 import { formFields, getContent, parseKind, toFormValues } from "@/lib/admin";
 import { KIND_LABELS } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
+import { isInReview } from "@/lib/submissions";
 
 export async function generateMetadata({ params }: PageProps<"/admin/[kind]/[id]">): Promise<Metadata> {
   return { title: `Edit ${KIND_LABELS[parseKind((await params).kind)].one}` };
@@ -20,6 +22,7 @@ export default async function EditContentPage({ params }: PageProps<"/admin/[kin
     formFields(kind),
     kind === "events" ? prisma.registration.count({ where: { eventId: id, status: { not: "CANCELLED" } } }) : 0,
   ]);
+  if (isInReview(item.status)) redirect(`/admin/submissions/${kind === "articles" ? "article" : "opportunity"}/${id}`);
   const title = "title" in item ? item.title : item.name;
   return (
     <>

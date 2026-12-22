@@ -1,27 +1,39 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import type { Article } from "@/generated/prisma/client";
-import type { ArticleCard, WithCategory, WithPhoto } from "@/lib/queries";
+import type { ArticleCard, BranchTag, WithCategory, WithPhoto, Writer } from "@/lib/queries";
 import { formatDate, readingMinutes } from "@/lib/rules";
 import { Avatar } from "./avatar";
+import { BranchName } from "./branch";
 import { Cover } from "./cover";
 import { Markdown } from "./markdown";
 import { FORWARD, href, Path, Tag } from "./ui";
 
 export const authorHref = (author: string) => href("/blog", { author });
 
+export function writerHref({ author, submittedBy }: { author: string } & Writer) {
+  const profile = submittedBy?.suspendedAt ? null : submittedBy?.profile;
+  return profile?.isPublic ? `/students/${profile.handle}` : authorHref(author);
+}
+
 export function Byline({
   article,
   children,
 }: {
-  article: Pick<Article, "author" | "publishedAt">;
+  article: Pick<Article, "author" | "publishedAt"> & { branch: BranchTag | null } & Writer;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="relative z-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]">
-      <Link href={authorHref(article.author)} className="group/by flex items-center gap-2.5 font-semibold">
+    <div className="relative z-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem]">
+      <Link href={writerHref(article)} className="group/by flex items-center gap-2.5 font-semibold">
         <Avatar name={article.author} size={28} />
         <span className="underline-offset-4 group-hover/by:underline">{article.author}</span>
       </Link>
+      {article.branch && (
+        <span className="text-muted">
+          <BranchName branch={article.branch} link />
+        </span>
+      )}
       {article.publishedAt && (
         <time dateTime={article.publishedAt.toISOString()} className="text-muted">
           {formatDate(article.publishedAt)}
@@ -51,28 +63,30 @@ export function ArticleCards({
     <div className="cards-box">
       <ul className={`cards rise ${lead ? "cards-lead" : ""}`}>
         {articles.map((article, i) => (
-          <li key={article.id} className="card group">
-            <Cover
-              src={article.photo}
-              morph={article.id}
-              eager={i < 2}
-              sizes={
-                lead && i === 0
-                  ? "(min-width: 1200px) 50vw, 92vw"
-                  : "(min-width: 1800px) 26rem, (min-width: 1200px) 30vw, (min-width: 700px) 45vw, 92vw"
-              }
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-5">
-              <Tag category={article.category} />
-              <Heading className="heading card-title break-words">
-                <CoveringLink article={article} />
-              </Heading>
-              <p className="line-clamp-2 text-muted">{article.description}</p>
-              <div className="mt-auto pt-2.5">
-                <Byline article={article} />
+          <ViewTransition key={article.id} update="row" default="none">
+            <li className="card group">
+              <Cover
+                src={article.photo}
+                morph={article.id}
+                eager={i < 2}
+                sizes={
+                  lead && i === 0
+                    ? "(min-width: 1200px) 50vw, 92vw"
+                    : "(min-width: 1800px) 26rem, (min-width: 1200px) 30vw, (min-width: 700px) 45vw, 92vw"
+                }
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-5">
+                <Tag category={article.category} />
+                <Heading className="heading card-title break-words">
+                  <CoveringLink article={article} />
+                </Heading>
+                <p className="line-clamp-2 text-muted">{article.description}</p>
+                <div className="mt-auto pt-2.5">
+                  <Byline article={article} />
+                </div>
               </div>
-            </div>
-          </li>
+            </li>
+          </ViewTransition>
         ))}
       </ul>
     </div>
@@ -92,7 +106,7 @@ export function ArticleFeature({ articles: [lead, ...rest] }: { articles: Articl
         />
         <div className="flex min-w-0 flex-col gap-2 pt-6">
           <Tag category={lead.category} />
-          <h3 className="title text-[clamp(1.625rem,2.5vw,2.5rem)] break-words">
+          <h3 className="title text-[clamp(1.625rem,2.5vw,2.25rem)] break-words">
             <CoveringLink article={lead} />
           </h3>
           <p className="max-w-2xl text-muted">{lead.description}</p>
@@ -128,9 +142,11 @@ export function ArticleFeature({ articles: [lead, ...rest] }: { articles: Articl
 
 export function ArticleView({
   article,
+  aside,
   children,
 }: {
-  article: WithPhoto<WithCategory<Article>>;
+  article: WithPhoto<WithCategory<Article>> & Writer;
+  aside?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -142,11 +158,9 @@ export function ArticleView({
             <Tag category={article.category} />
           </Link>
         </Path>
-        <h1 data-enter="lines" className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{article.title}</h1>
-        <p data-enter="lines" className="mt-5 max-w-3xl text-xl text-muted">
-          {article.description}
-        </p>
-        <div data-enter="block" className="mt-7">
+        <h1 className="title max-w-[26ch] text-[clamp(2rem,3.8vw,3.375rem)] break-words">{article.title}</h1>
+        <p className="mt-4 max-w-3xl text-lg text-muted">{article.description}</p>
+        <div className="mt-6">
           <Byline article={article}>
             <span className="text-muted">{readingMinutes(article.body)} min read</span>
           </Byline>
@@ -158,15 +172,15 @@ export function ArticleView({
             src={article.photo}
             morph={article.id}
             eager
-            drift
             sizes="(min-width: 1024px) 60vw, 92vw"
             className="md:aspect-2/1"
           />
           <div className="max-w-[46rem]">
             <Markdown>{article.body}</Markdown>
           </div>
+          {children}
         </div>
-        {children}
+        {aside}
       </div>
     </article>
   );

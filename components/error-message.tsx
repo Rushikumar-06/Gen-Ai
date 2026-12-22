@@ -21,7 +21,6 @@ export function ErrorMessage({ retry, home = "/" }: { retry: () => void; home?: 
   const [busy, startRetry] = useTransition();
   return (
     <Message
-      art={{ icon: online ? "alert" : "offline" }}
       title={online ? "This page didn’t load" : "You’re offline"}
       text={
         online

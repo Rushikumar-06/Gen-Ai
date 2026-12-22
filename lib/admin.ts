@@ -1,31 +1,37 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { cache } from "react";
-import { auth } from "./auth";
+import { homeBranch, isStaff, isSuper, kindsOf, canReach } from "./access";
 import { CATEGORY_KIND_OF, FIELDS, KINDS, type Field, type Kind } from "./content";
+import { getPerson, signInHref, type Person } from "./person";
 import { prisma } from "./prisma";
-import { listCategories } from "./queries";
+import { BRANCH, listBranches, listCategories, type BranchTag } from "./queries";
 import { toInputValue } from "./rules";
 
 export type FormValues = Record<string, string | boolean>;
 
-export const getAdmin = cache(async () => {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-  return prisma.admin.findUnique({
-    where: { id: session.user.id, sessionVersion: session.version },
-    select: { id: true, name: true, email: true, role: true },
-  });
-});
+export async function getAdmin() {
+  const person = await getPerson();
+  return person && isStaff(person) ? person : null;
+}
 
 export async function requireAdmin() {
-  return (await getAdmin()) ?? redirect("/admin/login");
+  const person = (await getPerson()) ?? redirect(signInHref("/admin"));
+  return isStaff(person) ? person : notFound();
 }
 
-export async function requireOwner() {
+export async function requireSuper() {
   const admin = await requireAdmin();
-  return admin.role === "OWNER" ? admin : notFound();
+  return isSuper(admin) ? admin : notFound();
 }
+
+export async function requireKind(kind: Kind) {
+  const admin = await requireAdmin();
+  return kindsOf(admin).includes(kind) ? admin : notFound();
+}
+
+export const withinReach = (admin: Person) => (isSuper(admin) ? {} : { branchId: homeBranch(admin) });
+
+export const EDITABLE = { status: { in: ["DRAFT", "PUBLISHED"] as ("DRAFT" | "PUBLISHED")[] } };
 
 export function parseKind(value: string): Kind {
   return KINDS.find((kind) => kind === value) ?? notFound();
@@ -38,11 +44,12 @@ type Row = {
   status: "DRAFT" | "PUBLISHED";
   updatedAt: Date;
   startAt?: Date;
+  branch: BranchTag | null;
   _count?: { registrations: number };
 };
 type Store = {
   findMany(args: object): Promise<Row[]>;
-  findUnique(args: object): Promise<{ publishedAt: Date | null } | null>;
+  findUnique(args: object): Promise<{ publishedAt: Date | null; branchId: string | null } | null>;
   count(args: object): Promise<number>;
   create(args: object): Promise<{ id: string; slug?: string }>;
   update(args: object): Promise<{ id: string; slug?: string }>;
@@ -63,11 +70,16 @@ export const adminPage = (page: number) => ({ skip: (page - 1) * ADMIN_PAGE_SIZE
 
 export async function listContent(
   kind: Kind,
-  { query, status, page }: { query: string; status?: "DRAFT" | "PUBLISHED"; page: number },
+  { query, status, branchId, page }: { query: string; status?: "DRAFT" | "PUBLISHED"; branchId?: string; page: number },
 ) {
-  await requireAdmin();
+  const admin = await requireKind(kind);
   const label = kind === "members" ? "name" : "title";
-  const where = { status, ...(query && { [label]: { contains: query, mode: "insensitive" } }) };
+  const where = {
+    ...(status ? { status } : EDITABLE),
+    ...(branchId && { branchId }),
+    ...withinReach(admin),
+    ...(query && { [label]: { contains: query, mode: "insensitive" } }),
+  };
   const [rows, total] = await Promise.all([
     stores[kind].findMany({
       where,
@@ -76,6 +88,7 @@ export async function listContent(
         [label]: true,
         status: true,
         updatedAt: true,
+        ...BRANCH,
         ...(kind === "events" && {
           startAt: true,
           _count: { select: { registrations: { where: { status: { not: "CANCELLED" } } } } },
@@ -90,38 +103,41 @@ export async function listContent(
 }
 
 export async function countContent(kind: Kind) {
-  await requireAdmin();
+  const reach = withinReach(await requireKind(kind));
   const [draft, published] = await Promise.all([
-    stores[kind].count({ where: { status: "DRAFT" } }),
-    stores[kind].count({ where: { status: "PUBLISHED" } }),
+    stores[kind].count({ where: { status: "DRAFT", ...reach } }),
+    stores[kind].count({ where: { status: "PUBLISHED", ...reach } }),
   ]);
   return { draft, published };
 }
 
 export async function getContent(kind: Kind, id: string) {
-  await requireAdmin();
+  const admin = await requireKind(kind);
+  const mine = <T extends { branchId: string | null }>(item: T | null) =>
+    item && canReach(admin, item.branchId) ? item : notFound();
   const where = { id };
-  const include = { category: { select: { slug: true, name: true, color: true } } };
-  if (kind === "articles")
-    return { kind, item: (await prisma.article.findUnique({ where, include })) ?? notFound() };
-  if (kind === "updates")
-    return { kind, item: (await prisma.update.findUnique({ where, include })) ?? notFound() };
-  if (kind === "events")
-    return { kind, item: (await prisma.event.findUnique({ where, include })) ?? notFound() };
-  if (kind === "projects")
-    return { kind, item: (await prisma.project.findUnique({ where })) ?? notFound() };
-  return { kind, item: (await prisma.member.findUnique({ where })) ?? notFound() };
+  const include = { category: { select: { slug: true, name: true } }, ...BRANCH };
+  if (kind === "articles") return { kind, item: mine(await prisma.article.findUnique({ where, include })) };
+  if (kind === "updates") return { kind, item: mine(await prisma.update.findUnique({ where, include })) };
+  if (kind === "events") return { kind, item: mine(await prisma.event.findUnique({ where, include })) };
+  if (kind === "projects") return { kind, item: mine(await prisma.project.findUnique({ where, include: BRANCH })) };
+  return { kind, item: mine(await prisma.member.findUnique({ where, include: BRANCH })) };
 }
 
 export async function formFields(kind: Kind): Promise<Field[]> {
-  await requireAdmin();
+  const admin = await requireKind(kind);
   const categoryKind = CATEGORY_KIND_OF[kind];
-  if (!categoryKind) return FIELDS[kind];
-  const categories = await listCategories(categoryKind);
-  const options = Object.fromEntries(categories.map(({ id, name }) => [id, name]));
-  return FIELDS[kind].map((field) =>
-    field.type === "category" ? { ...field, type: "select", options } : field,
-  );
+  const [categories, branches] = await Promise.all([
+    categoryKind ? listCategories(categoryKind) : [],
+    isSuper(admin) ? listBranches() : [],
+  ]);
+  const options: Partial<Record<Field["type"], Record<string, string>>> = {
+    category: Object.fromEntries(categories.map(({ id, name }) => [id, name])),
+    branch: Object.fromEntries(branches.map(({ id, name }) => [id, name])),
+  };
+  return FIELDS[kind]
+    .filter(({ type }) => type !== "branch" || branches.length > 0)
+    .map((field) => (options[field.type] ? { ...field, type: "select", options: options[field.type] } : field));
 }
 
 export async function audit(admin: { id: string; name: string }, action: string, target: string) {
