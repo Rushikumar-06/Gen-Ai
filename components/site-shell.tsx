@@ -58,7 +58,6 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
   const club = [
     { href: "/contact", label: "Contact" },
     ...(settings.privacy ? [{ href: "/privacy", label: "Privacy" }] : []),
-    { href: "/feed.xml", label: "RSS" },
   ].filter(({ href }) => !links.some((link) => link.href === href));
   const staff = person && isStaff(person) ? [{ href: "/admin", label: "Admin" }] : [];
   const account = person && {
