@@ -94,6 +94,11 @@ test("links must be http or https", () => {
   assert.equal(schemas.updates.parse({ ...update, externalUrl: "", source: "" }).externalUrl, null);
   assert.equal(submissionSchemas.opportunity.safeParse(update).success, true);
   assert.equal(submissionSchemas.opportunity.safeParse({ ...update, externalUrl: "" }).success, false);
+  const article = { title: "T", description: "D", body: "B", categoryId: "c" };
+  assert.equal(submissionSchemas.article.parse(article).coverUrl, null);
+  const project = { title: "Bot", description: "D", builders: "Asha", body: "", coverUrl: "", demoUrl: "", repoUrl: "" };
+  assert.equal(submissionSchemas.project.safeParse(project).success, true);
+  assert.equal(submissionSchemas.project.safeParse({ ...project, coverUrl: "https://example.com/a.png" }).success, false);
 });
 
 test("event rules", () => {

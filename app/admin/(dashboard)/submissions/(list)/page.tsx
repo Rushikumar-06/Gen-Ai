@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Empty, href, one, Tabs, Tag } from "@/components/ui";
 import { isSuper } from "@/lib/access";
 import { requireAdmin } from "@/lib/admin";
-import { REVIEW_STATUSES } from "@/lib/content";
+import { REVIEW_STATUSES, SUBMIT_KINDS } from "@/lib/content";
 import { FORMER } from "@/lib/queries";
 import { ago, daysUntil } from "@/lib/rules";
 import { IN_REVIEW, listSubmissions } from "@/lib/submissions";
@@ -51,8 +51,8 @@ export default async function SubmissionsPage({ searchParams }: PageProps<"/admi
             <li key={item.id} className="group flex flex-wrap items-center justify-between gap-x-8 gap-y-1.5 sm:px-6!">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-x-3.5 text-[0.9375rem]">
-                  <span className="text-muted">{item.kind === "article" ? "Article" : "Opportunity"}</span>
-                  <Tag category={item.category} />
+                  <span className="text-muted">{SUBMIT_KINDS[item.kind].label}</span>
+                  {item.category && <Tag category={item.category} />}
                 </p>
                 <h2 className="heading text-lg break-words">
                   <Link href={`/admin/submissions/${item.kind}/${item.id}`} className="after:absolute after:inset-0">

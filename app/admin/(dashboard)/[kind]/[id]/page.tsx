@@ -6,7 +6,7 @@ import { ActionButton } from "@/components/action-button";
 import { AdminTitle } from "@/components/admin-ui";
 import { ContentForm } from "@/components/content-form";
 import { formFields, getContent, parseKind, toFormValues } from "@/lib/admin";
-import { KIND_LABELS } from "@/lib/content";
+import { KIND_LABELS, SUBMIT_KINDS } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { isInReview } from "@/lib/submissions";
 
@@ -22,7 +22,10 @@ export default async function EditContentPage({ params }: PageProps<"/admin/[kin
     formFields(kind),
     kind === "events" ? prisma.registration.count({ where: { eventId: id, status: { not: "CANCELLED" } } }) : 0,
   ]);
-  if (isInReview(item.status)) redirect(`/admin/submissions/${kind === "articles" ? "article" : "opportunity"}/${id}`);
+  if (isInReview(item.status)) {
+    const sent = Object.entries(SUBMIT_KINDS).find(([, submit]) => submit.kind === kind);
+    redirect(`/admin/submissions/${sent?.[0]}/${id}`);
+  }
   const title = "title" in item ? item.title : item.name;
   return (
     <>

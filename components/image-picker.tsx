@@ -19,13 +19,23 @@ async function upload(file: File): Promise<PickedImage | { error: string }> {
     .catch(() => ({ error: FAILED }));
 }
 
-function FileButton({ className, onDone }: { className: string; onDone: (image: PickedImage) => void }) {
+export function FileButton({
+  className,
+  label = "Upload an image",
+  onDone,
+  ...props
+}: {
+  className: string;
+  label?: React.ReactNode;
+  onDone: (image: PickedImage) => void;
+} & Pick<React.ComponentProps<"input">, "id" | "aria-describedby">) {
   const [uploading, setUploading] = useState(false);
   return (
     <label
       className={`${className} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent`}
     >
       <input
+        {...props}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         disabled={uploading}
@@ -42,7 +52,7 @@ function FileButton({ className, onDone }: { className: string; onDone: (image: 
         }}
       />
       <Icon name="plus" />
-      <span aria-live="polite">{uploading ? "Uploading" : "Upload an image"}</span>
+      <span aria-live="polite">{uploading ? "Uploading" : label}</span>
     </label>
   );
 }

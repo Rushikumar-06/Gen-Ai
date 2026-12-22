@@ -4,7 +4,7 @@ The club's public site and its admin, built with Next.js, Neon Postgres, Prisma,
 
 - **Site:** a home page with the next event, articles, updates, events, projects, team, contact, search, RSS, sitemap, share images and calendar files. Reading needs no account.
 - **Branches:** a page for each branch, and a branch filter on every list. Content without a branch belongs to the whole club.
-- **Students:** sign up with an email, a password and a branch. They can publish a profile, submit articles and opportunities for review, and start and answer discussions about articles, events and hackathons.
+- **Students:** sign up with an email, a password and a branch. They can publish a profile, submit articles, projects and opportunities for review, and start and answer discussions about articles, events and hackathons.
 - **Events:** each event uses a form on this site, a link to another site, or no registration. The site form handles seats, a waitlist and a private link to check or cancel a place.
 - **Admin:** content, submissions, reported posts, students, attendees with CSV export, images, staff, branches, categories, settings, inbox and an activity log. What each person sees depends on their role.
 

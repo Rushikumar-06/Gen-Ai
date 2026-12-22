@@ -305,7 +305,18 @@ export const detailsSchema = nameSchema.extend({ branchId: ownBranch });
 export const branchSchema = z.object({ name: required("Name", 60), description: optional(300) });
 
 export const submissionSchemas = {
-  article: schemas.articles.pick({ title: true, description: true, body: true, categoryId: true }),
+  article: schemas.articles
+    .pick({ title: true, description: true, body: true, categoryId: true })
+    .extend({ coverUrl: image.default(null) }),
+  project: schemas.projects.pick({
+    title: true,
+    description: true,
+    builders: true,
+    body: true,
+    coverUrl: true,
+    demoUrl: true,
+    repoUrl: true,
+  }),
   opportunity: schemas.updates
     .pick({ title: true, description: true, categoryId: true, deadline: true })
     .extend({ source: required("Source", 100), externalUrl: link }),

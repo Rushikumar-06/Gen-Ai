@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import type { Field } from "@/lib/content";
-import { ImagePicker } from "./image-picker";
+import { FileButton, ImagePicker } from "./image-picker";
 import { Markdown } from "./markdown";
 
 export type Values = Record<string, string | boolean>;
@@ -79,7 +79,7 @@ export function FormField({ field, form }: { field: Field; form: UseFormReturn<V
           <textarea rows={18} className="input rounded-t-none leading-relaxed" {...props} {...form.register(name)} />
         </MarkdownField>
       )}
-      {type === "image" && <ImageField form={form} name={name} label={label} described={described || undefined} />}
+      {type === "image" && <ImageField form={form} name={name} label={label} described={described || undefined} plain={field.plain} />}
       {notes}
     </div>
   );
@@ -188,26 +188,43 @@ function ImageField({
   name,
   label,
   described,
+  plain,
 }: {
   form: UseFormReturn<Values>;
   name: string;
   label: string;
   described?: string;
+  plain?: boolean;
 }) {
   const url = String(useWatch({ control: form.control, name }) ?? "");
   const set = (value: string) => {
     form.setValue(name, value, { shouldDirty: true });
     form.clearErrors(name);
   };
+  const text = (
+    <>
+      {url ? "Change image" : plain ? "Upload an image" : "Choose an image"}
+      <span className="sr-only"> for {label}</span>
+    </>
+  );
   return (
     <div className="flex flex-wrap items-end gap-4">
       {url && (
         <Image src={url} alt="Current image" width={256} height={160} className="h-40 w-auto rounded-lg bg-sunken" />
       )}
-      <ImagePicker id={name} aria-describedby={described} onPick={(image) => set(image.url)}>
-        {url ? "Change image" : "Choose an image"}
-        <span className="sr-only"> for {label}</span>
-      </ImagePicker>
+      {plain ? (
+        <FileButton
+          id={name}
+          aria-describedby={described}
+          className="button-quiet"
+          label={text}
+          onDone={(image) => set(image.url)}
+        />
+      ) : (
+        <ImagePicker id={name} aria-describedby={described} onPick={(image) => set(image.url)}>
+          {text}
+        </ImagePicker>
+      )}
       {url && (
         <button type="button" className="text-button text-danger" onClick={() => set("")}>
           Remove image<span className="sr-only"> for {label}</span>

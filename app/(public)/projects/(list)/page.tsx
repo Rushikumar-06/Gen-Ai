@@ -16,7 +16,16 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   const kept = { q: query, branch: branch?.slug };
   return (
     <Page>
-      <PageIntro title={text.title}>{text.description}</PageIntro>
+      <PageIntro
+        title={text.title}
+        tools={
+          <Link href="/submit/project" className="button">
+            Show a project
+          </Link>
+        }
+      >
+        {text.description}
+      </PageIntro>
       <Filters>
         <SearchField path="/projects" label="Search by project or student" query={query} hidden={{ branch: branch?.slug }} />
         <BranchMenu branches={branches} path="/projects" params={{ q: query }} current={branch} />

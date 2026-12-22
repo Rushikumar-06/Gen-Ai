@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit, withinReach } from "@/lib/admin";
+import type { SubmitKind } from "@/lib/content";
 import { CHECK } from "@/lib/form";
 import { fail, GONE, guarded, rowId, type ActionResult } from "@/lib/guard";
 import { prisma } from "@/lib/prisma";
-import { IN_REVIEW, kindOf } from "@/lib/submissions";
+import { canReview, IN_REVIEW, kindOf } from "@/lib/submissions";
 import { noteSchema } from "@/lib/validators";
 
 const TEXT = { PUBLISHED: "Published", CHANGES: "Asked for changes to", REJECTED: "Declined" };
@@ -20,7 +21,7 @@ export async function review(input: {
 }): Promise<ActionResult> {
   return guarded("staff", async (admin) => {
     const kind = kindOf(input.kind);
-    if (!kind) return GONE;
+    if (!kind || !canReview(admin, kind)) return GONE;
     const decision = z.enum(["PUBLISHED", "CHANGES", "REJECTED"]).parse(input.decision);
     const note = decision === "PUBLISHED" ? null : noteSchema.safeParse(input.note);
     if (note && !note.success) return fail(CHECK, { note: "Tell the student why, so they know what to do next." });
@@ -38,7 +39,9 @@ export async function review(input: {
     const { count } =
       kind === "article"
         ? await prisma.article.updateMany({ where, data })
-        : await prisma.update.updateMany({ where, data });
+        : kind === "project"
+          ? await prisma.project.updateMany({ where, data })
+          : await prisma.update.updateMany({ where, data });
     if (!count) return fail("This changed since you opened it. Reload the page to see the latest version.");
     await audit(admin, `${TEXT[decision]} a submission:`, await titleOf(kind, where.id));
     revalidatePath("/", "layout");
@@ -46,8 +49,13 @@ export async function review(input: {
   });
 }
 
-async function titleOf(kind: "article" | "opportunity", id: string) {
+async function titleOf(kind: SubmitKind, id: string) {
   const query = { where: { id }, select: { title: true } };
-  const item = kind === "article" ? await prisma.article.findUnique(query) : await prisma.update.findUnique(query);
+  const item =
+    kind === "article"
+      ? await prisma.article.findUnique(query)
+      : kind === "project"
+        ? await prisma.project.findUnique(query)
+        : await prisma.update.findUnique(query);
   return item?.title ?? "";
 }

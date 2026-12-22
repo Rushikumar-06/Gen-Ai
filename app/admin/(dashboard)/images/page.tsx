@@ -17,7 +17,7 @@ export default async function ImagesPage({ searchParams }: PageProps<"/admin/ima
   const all = isSuper(await requireAdmin());
   const page = pageNumber((await searchParams).page);
   const [images, total] = await Promise.all([
-    prisma.image.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...adminPage(page) }),
+    prisma.image.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { uploadedBy: { select: { name: true, role: true } } }, ...adminPage(page) }),
     prisma.image.count(),
   ]);
   return (
@@ -35,6 +35,7 @@ export default async function ImagesPage({ searchParams }: PageProps<"/admin/ima
             <h2 className="mt-2 truncate font-semibold">{image.name}</h2>
             <p className="text-[0.9375rem] text-muted">
               {image.width} by {image.height}, {formatDate(image.createdAt)}
+              {image.uploadedBy?.role === "STUDENT" && `, sent by ${image.uploadedBy.name}`}
             </p>
             <div className="flex gap-x-5">
               <CopyButton text={image.url} className="text-button">

@@ -121,6 +121,7 @@ export function TeamRow({ members }: { members: WithBranch<Member>[] }) {
 const QUICK: { href: string; label: string; icon: IconName }[] = [
   { href: "/discussions/new", label: "Start a discussion", icon: "chat" },
   { href: "/submit/article", label: "Write an article", icon: "article" },
+  { href: "/submit/project", label: "Show a project", icon: "project" },
   { href: "/submit/opportunity", label: "Share an opportunity", icon: "update" },
 ];
 

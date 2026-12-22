@@ -24,7 +24,7 @@ export default async function SubmissionPage({ params }: PageProps<"/submit/[kin
   const { status, title, description, reviewNote, submittedAt } = item;
   const open = status === "SUBMITTED" || status === "CHANGES";
   const fields = open ? await submitFields(kind) : [];
-  const word = kind === "article" ? "article" : "opportunity";
+  const word = SUBMIT_KINDS[kind].label.toLowerCase();
 
   return (
     <Page key={id}>
@@ -54,7 +54,7 @@ export default async function SubmissionPage({ params }: PageProps<"/submit/[kin
         {status === "PUBLISHED" && (
           <p className="text-lg">
             It’s on the site.{" "}
-            <Link href={"slug" in item ? `/blog/${item.slug}` : `/updates/${id}`} className="link">
+            <Link href={"slug" in item ? `/${kind === "project" ? "projects" : "blog"}/${item.slug}` : `/updates/${id}`} className="link">
               Read it there
             </Link>
           </p>
@@ -73,7 +73,7 @@ export default async function SubmissionPage({ params }: PageProps<"/submit/[kin
         {status === "REJECTED" && (
           <section>
             <p className="mb-6 text-lg text-muted">{description}</p>
-            {"body" in item && <Markdown>{item.body}</Markdown>}
+            {"body" in item && item.body && <Markdown>{item.body}</Markdown>}
             <p className="mt-8">
               <Link href={`/submit/${kind}`} className="button-quiet">
                 {SUBMIT_KINDS[kind].title}

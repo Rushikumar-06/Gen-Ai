@@ -29,8 +29,10 @@ Phase 2 turns the club site into a platform for one college with many branches. 
 
 ## Submissions
 
-- Students send articles and opportunities to their own branch's staff, who publish them, ask for changes or decline them. Asking for changes and declining need a note.
+- Students send articles, projects and opportunities to their own branch's staff, who publish them, ask for changes or decline them. Asking for changes and declining need a note.
 - A review applies only to the version the reviewer read. If the student edits it in between, the review is refused.
+- Articles and projects can have one uploaded image: JPG, PNG or WebP, up to 2 MB, and 10 uploads a day for each student. Staff see it during review. An image that nothing uses any more is removed when the student replaces it, withdraws the submission or deletes the account.
+- Project submissions go to Branch Presidents and Super Admins, who look after projects.
 - Submissions stay out of the normal editor until they are published.
 
 ## Discussions
@@ -43,4 +45,4 @@ Phase 2 turns the club site into a platform for one college with many branches. 
 
 - Email addresses aren't verified, and a forgotten password needs a member of staff to send a link by hand. An email service would solve both.
 - A suspended student could sign up again with another address.
-- Students can't upload images.
+- Students can't upload images into the text of an article, only link to them.

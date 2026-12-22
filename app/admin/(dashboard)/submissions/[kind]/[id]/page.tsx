@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ReviewBadge } from "@/components/account";
@@ -7,6 +8,7 @@ import { Avatar } from "@/components/avatar";
 import { BranchName } from "@/components/branch";
 import { Icon } from "@/components/icon";
 import { Markdown } from "@/components/markdown";
+import { ProjectLinks } from "@/components/project";
 import { ReviewPanel } from "@/components/review-panel";
 import { Tag } from "@/components/ui";
 import { getContent } from "@/lib/admin";
@@ -23,7 +25,7 @@ export default async function ReviewPage({ params }: PageProps<"/admin/submissio
   const kind = kindOf(value);
   if (!kind) notFound();
   const content = await getContent(SUBMIT_KINDS[kind].kind, id);
-  if (content.kind !== "articles" && content.kind !== "updates") notFound();
+  if (content.kind !== "articles" && content.kind !== "updates" && content.kind !== "projects") notFound();
   const { item } = content;
   if (!isInReview(item.status)) redirect(`/admin/${content.kind}/${id}`);
   const student = item.submittedById
@@ -42,14 +44,34 @@ export default async function ReviewPage({ params }: PageProps<"/admin/submissio
           <article className="max-w-[46rem]">
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <ReviewBadge status={item.status} />
-              <Tag category={item.category} />
+              {content.kind !== "projects" && <Tag category={content.item.category} />}
               {content.kind === "articles" && (
                 <span className="text-muted">{readingMinutes(content.item.body)} min read</span>
               )}
             </p>
+            {content.kind !== "updates" && content.item.coverUrl && (
+              <Image
+                src={content.item.coverUrl}
+                alt="The image the student sent"
+                width={736}
+                height={490}
+                className="mt-5 max-h-[32rem] w-full rounded-[0.875rem] bg-sunken object-contain"
+              />
+            )}
             <p className="mt-4 mb-8 text-xl break-words whitespace-pre-line">{item.description}</p>
             {content.kind === "articles" ? (
               <Markdown>{content.item.body}</Markdown>
+            ) : content.kind === "projects" ? (
+              <div className="grid gap-6">
+                <div>
+                  <p className="text-muted">Built by</p>
+                  <p className="font-semibold break-words">{content.item.builders}</p>
+                </div>
+                <div className="sm:max-w-xs">
+                  <ProjectLinks project={content.item} />
+                </div>
+                {content.item.body && <Markdown>{content.item.body}</Markdown>}
+              </div>
             ) : (
               <dl className="grid gap-4">
                 <div>

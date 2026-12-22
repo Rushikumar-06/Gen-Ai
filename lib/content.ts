@@ -253,8 +253,9 @@ export type EntryKind = keyof typeof ENTRY_KINDS;
 export type Entry = { kind: EntryKind; title: string; detail: string; url: string; when: string };
 
 export const SUBMIT_KINDS = {
-  article: { kind: "articles", title: "Write an article", note: "A tutorial, a write-up or research notes" },
-  opportunity: { kind: "updates", title: "Share an opportunity", note: "A hackathon, internship or programme worth a look" },
+  article: { kind: "articles", label: "Article", icon: "article", title: "Write an article", note: "A tutorial, a write-up or research notes" },
+  project: { kind: "projects", label: "Project", icon: "project", title: "Show a project", note: "Something you built, alone or with a team" },
+  opportunity: { kind: "updates", label: "Opportunity", icon: "update", title: "Share an opportunity", note: "A hackathon, internship or programme worth a look" },
 } as const;
 export type SubmitKind = keyof typeof SUBMIT_KINDS;
 
@@ -262,7 +263,15 @@ const pick = (kind: Kind, names: string[], changes: Partial<Record<string, Parti
   names.map((name): Field => ({ ...FIELDS[kind].find((field) => field.name === name)!, side: false, ...changes[name] }));
 
 export const SUBMIT_FIELDS: Record<SubmitKind, Field[]> = {
-  article: pick("articles", ["title", "categoryId", "description", "body"], { body: { plain: true } }),
+  article: pick("articles", ["title", "categoryId", "description", "coverUrl", "body"], {
+    coverUrl: { plain: true, help: "Shown at the top of the article. JPG, PNG or WebP, up to 2 MB. Use one you made or may share." },
+    body: { plain: true },
+  }),
+  project: pick("projects", ["title", "description", "builders", "coverUrl", "demoUrl", "repoUrl", "body"], {
+    builders: { help: "Everyone on the team, with commas between names." },
+    coverUrl: { plain: true, help: "JPG, PNG or WebP, up to 2 MB. Use one you made or may share." },
+    body: { plain: true },
+  }),
   opportunity: pick("updates", ["title", "categoryId", "description", "source", "externalUrl", "deadline"], {
     source: { required: true, help: "Who runs it, for example Devfolio or Kaggle." },
     externalUrl: { required: true, help: "The page where people can apply or read more." },

@@ -83,6 +83,8 @@ model Person {
   profile        Profile?
   articles       Article[]
   updates        Update[]
+  projects       Project[]
+  images         Image[]
   registrations  Registration[]
   threads        Thread[]
   replies        Reply[]
@@ -149,15 +151,18 @@ model Settings {
 }
 
 model Image {
-  id        String   @id @default(cuid())
-  url       String   @unique
-  publicId  String
-  name      String
-  width     Int
-  height    Int
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  url          String   @unique
+  publicId     String
+  name         String
+  width        Int
+  height       Int
+  createdAt    DateTime @default(now())
+  uploadedById String?
+  uploadedBy   Person?  @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+  @@index([uploadedById])
 }
 
 model Category {
@@ -194,23 +199,28 @@ model Member {
 }
 
 model Project {
-  id          String    @id @default(cuid())
-  title       String
-  slug        String    @unique
-  description String
-  body        String?
-  builders    String
-  coverUrl    String?
-  repoUrl     String?
-  demoUrl     String?
-  branchId    String?
-  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  status      Status    @default(DRAFT)
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  title         String
+  slug          String    @unique
+  description   String
+  body          String?
+  builders      String
+  coverUrl      String?
+  repoUrl       String?
+  demoUrl       String?
+  branchId      String?
+  branch        Branch?   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  submittedById String?
+  submittedBy   Person?   @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+  submittedAt   DateTime?
+  reviewNote    String?
+  status        Status    @default(DRAFT)
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([status, publishedAt])
+  @@index([submittedById])
 }
 
 model Registration {

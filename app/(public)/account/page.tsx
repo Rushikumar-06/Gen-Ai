@@ -53,7 +53,7 @@ export default async function AccountPage() {
                         </Link>
                       </h3>
                       <p className="text-[0.9375rem] text-muted">
-                        {kind === "article" ? "Article" : "Opportunity"}
+                        {SUBMIT_KINDS[kind].label}
                         {submittedAt && `, sent ${formatDate(submittedAt)}`}
                       </p>
                     </div>
@@ -63,9 +63,9 @@ export default async function AccountPage() {
               </ul>
             )}
             <p className="mt-4 flex flex-wrap gap-2.5">
-              {Object.entries(SUBMIT_KINDS).map(([kind, { title }]) => (
+              {Object.entries(SUBMIT_KINDS).map(([kind, { title, icon }]) => (
                 <Link key={kind} href={`/submit/${kind}`} className="button-quiet">
-                  <Icon name={kind === "article" ? "article" : "update"} />
+                  <Icon name={icon} />
                   {title}
                 </Link>
               ))}
