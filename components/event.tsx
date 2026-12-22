@@ -85,12 +85,12 @@ export function EventRows({
   photos?: boolean;
 }) {
   return (
-    <ul className="rows">
+    <ul className="rows @container">
       {events.map((event) => (
         <ViewTransition key={event.id} update="row" default="none">
           <li
-            className={`group grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:gap-x-6 ${
-              photos ? "py-5! lg:grid-cols-[4rem_minmax(0,1fr)_auto_11rem]" : ""
+            className={`group grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 @lg:grid-cols-[4rem_minmax(0,1fr)_auto] @lg:gap-x-6 ${
+              photos ? "py-5! @3xl:grid-cols-[4rem_minmax(0,1fr)_auto_11rem]" : ""
             }`}
           >
             <DateTile date={event.startAt} />
@@ -112,7 +112,7 @@ export function EventRows({
                 <span className="min-w-0 break-words">{place(event.venue)}</span>
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] max-sm:col-start-2 sm:max-w-44 sm:flex-col sm:items-end">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] @max-lg:col-start-2 @lg:max-w-44 @lg:flex-col @lg:items-end">
               <Soon event={event} now={now} />
               <RegistrationBadge event={event} now={now} />
             </div>
@@ -121,7 +121,7 @@ export function EventRows({
                 src={event.photo}
                 morph={event.id}
                 sizes="11rem"
-                className="aspect-3/2 rounded-xl max-lg:hidden"
+                className="aspect-3/2 rounded-xl @max-3xl:hidden"
               />
             )}
           </li>

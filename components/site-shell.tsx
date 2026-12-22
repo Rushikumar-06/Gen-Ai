@@ -8,6 +8,7 @@ import { Icon } from "./icon";
 import { SearchButton, SearchDialog } from "./search";
 import { AccountCard, BottomNav, CollapseMenu, SideNav, TopAccount, type NavItem } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
+import { Toasts } from "./toasts";
 
 const TABS = ["/", "/events", "/blog", "/discussions"];
 
@@ -172,6 +173,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         </BottomNav>
       </div>
       <SearchDialog />
+      {person && <Toasts />}
     </>
   );
 }

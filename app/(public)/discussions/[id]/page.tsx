@@ -6,7 +6,6 @@ import { JoinIn, PostHead, Subject } from "@/components/discussion";
 import { PostMenu, ReplyForm } from "@/components/discussion-forms";
 import { Icon } from "@/components/icon";
 import { PostText } from "@/components/markdown";
-import { Toasts } from "@/components/toasts";
 import { Page, pageNumber, Pagination, Path } from "@/components/ui";
 import { getThread, hostOf, listReplies, mayModerate, REPLIES_PER_PAGE, siblings } from "@/lib/discussions";
 import { getPerson } from "@/lib/person";
@@ -131,7 +130,6 @@ export default async function DiscussionPage({ params, searchParams }: PageProps
         </div>
         <Subject thread={thread} others={others} now={now} />
       </div>
-      {person && <Toasts />}
     </Page>
   );
 }

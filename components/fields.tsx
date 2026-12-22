@@ -48,7 +48,7 @@ export function Field({
     name,
     required: !optional,
     "aria-invalid": error ? (true as const) : undefined,
-    "aria-describedby": [error && `${id}-error`, help && `${id}-help`].filter(Boolean).join(" ") || undefined,
+    "aria-describedby": error ? `${id}-error` : help ? `${id}-help` : undefined,
   };
   return (
     <div>
@@ -89,7 +89,7 @@ export function Field({
           {error}
         </p>
       )}
-      {help && (
+      {help && !error && (
         <p id={`${id}-help`} className="mt-1.5 text-[0.9375rem] text-muted">
           {help}
         </p>
