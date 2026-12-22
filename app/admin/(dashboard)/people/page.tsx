@@ -4,9 +4,10 @@ import { revokeLink } from "@/app/admin/people-actions";
 import { ActionButton } from "@/components/action-button";
 import { AdminTitle, Badge } from "@/components/admin-ui";
 import { Avatar } from "@/components/avatar";
-import { BranchName } from "@/components/branch";
+import { BranchMenu, BranchName } from "@/components/branch";
 import { Icon } from "@/components/icon";
 import { InviteForm, PersonControls } from "@/components/people";
+import { Empty, one } from "@/components/ui";
 import { canInvite, canManage, isSuper, managesPeople, roleLabel } from "@/lib/access";
 import { requireAdmin, withinReach } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
@@ -15,13 +16,17 @@ import { formatDateTime } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Staff" };
 
-export default async function PeoplePage() {
+export default async function PeoplePage({ searchParams }: PageProps<"/admin/people">) {
   const me = await requireAdmin();
   if (!managesPeople(me) || !me.canInvite) notFound();
   const all = isSuper(me);
-  const [people, links, branches] = await Promise.all([
+  const branches = all ? await listBranches() : [];
+  const wanted = one((await searchParams).branch);
+  const branch = branches.find(({ slug }) => slug === wanted);
+  const within = { ...(branch && { branchId: branch.id }), ...withinReach(me) };
+  const [people, links] = await Promise.all([
     prisma.person.findMany({
-      where: { role: { not: "STUDENT" }, ...withinReach(me) },
+      where: { role: { not: "STUDENT" }, ...within },
       select: {
         id: true,
         name: true,
@@ -35,21 +40,26 @@ export default async function PeoplePage() {
       orderBy: [{ role: "asc" }, { name: "asc" }],
     }),
     prisma.accessLink.findMany({
-      where: { usedAt: null, expiresAt: { gt: new Date() }, ...withinReach(me) },
+      where: { usedAt: null, expiresAt: { gt: new Date() }, ...within },
       orderBy: { createdAt: "desc" },
     }),
-    all ? listBranches() : [],
   ]);
   const choices = branches.map(({ id, name, college }) => ({ id, name, college }));
   const own = me.branch && me.branchId ? { id: me.branchId, name: me.branch.name, college: me.branch.college } : undefined;
   return (
     <>
-      <AdminTitle title="Staff" note={all ? "Who can open this admin, and what they look after." : `Who looks after ${me.branch?.name}.`} />
+      <AdminTitle
+        title="Staff"
+        note={all ? "Who can open this admin, and what they look after." : `Who looks after ${me.branch?.name}.`}
+      >
+        {all && <BranchMenu branches={branches} path="/admin/people" params={{}} current={branch} />}
+      </AdminTitle>
       <div className="columns">
         <div className="column">
           <section>
             <h2 className="sr-only">Accounts</h2>
-            <ul className="list">
+            {people.length === 0 && <Empty icon="branch">Nobody looks after {branch?.name} yet.</Empty>}
+            <ul className="list empty:hidden">
               {people.map((person) => {
                 const row = (
                   <>
@@ -127,7 +137,7 @@ export default async function PeoplePage() {
         {(all || canInvite(me, "CONTENT_MANAGER", me.branchId)) && (
           <section className="panel">
             <h2 className="heading mb-4 text-xl">Invite someone</h2>
-            <InviteForm branches={choices} only={all ? undefined : own} />
+            <InviteForm branches={choices} only={all ? undefined : own} at={branch?.id} />
           </section>
         )}
       </div>

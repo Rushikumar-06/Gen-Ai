@@ -76,7 +76,7 @@ export function BranchForm({ branch, colleges, color }: { branch?: Branch; colle
                 onChange={() => setStrand(value)}
                 className="sr-only"
               />
-              <span aria-hidden style={{ background: strandOf(value) }} />
+              <span aria-hidden style={strandOf(value)} />
               <span className="sr-only">{label}</span>
             </label>
           ))}

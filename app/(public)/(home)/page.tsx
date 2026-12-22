@@ -26,6 +26,8 @@ import {
 } from "@/lib/queries";
 import { changesWanted } from "@/lib/submissions";
 
+const MOST_BRANCHES = 8;
+
 export default async function HomePage() {
   const now = new Date();
   const person = await getPerson();
@@ -47,10 +49,14 @@ export default async function HomePage() {
     ]);
 
   const showEvent = !person && settings.heroEvent && event;
+  const busiest =
+    branches.length > MOST_BRANCHES
+      ? branches.toSorted((a, b) => b.events.length - a.events.length).slice(0, MOST_BRANCHES)
+      : branches;
   const coming = events.items.filter(({ id }) => !showEvent || id !== event.id).slice(0, 4);
   const rows: Record<SectionId, { href: string; content: React.ReactNode }> = {
     events: { href: "/events", content: !person && coming.length > 0 && <EventRows events={coming} now={now} photos /> },
-    branches: { href: "/branches", content: branches.length > 1 && <Strands branches={branches} /> },
+    branches: { href: "/branches", content: branches.length > 1 && <Strands branches={busiest} now={now} /> },
     deadlines: { href: "/updates", content: deadlines.length > 0 && <UpdateList updates={deadlines} now={now} /> },
     articles: {
       href: "/blog",

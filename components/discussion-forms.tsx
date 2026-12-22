@@ -103,7 +103,7 @@ export function PostMenu({
   const router = useRouter();
   const path = usePathname();
   const word = kind === "thread" ? "discussion" : "reply";
-  const close = () => document.getElementById(`menu-${id}`)?.hidePopover();
+  const close = () => document.getElementById(`menu-${id}`)?.hidePopover?.();
   const item = (label: string, onClick: () => void, danger = false) => (
     <li key={label}>
       <button

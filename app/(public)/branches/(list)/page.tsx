@@ -7,9 +7,10 @@ import { branchesAtWork, getPageText } from "@/lib/queries";
 export const generateMetadata = () => getPageText("branches");
 
 export default async function BranchesPage() {
+  const now = new Date();
   const [text, branches, person] = await Promise.all([
     getPageText("branches"),
-    branchesAtWork(new Date()),
+    branchesAtWork(now),
     getPerson(),
   ]);
   return (
@@ -28,7 +29,7 @@ export default async function BranchesPage() {
         {text.description}
       </PageIntro>
       {branches.length > 0 ? (
-        <Strands branches={branches} heading="h2" />
+        <Strands branches={branches} now={now} heading="h2" />
       ) : (
         <Empty icon="branch">The club’s branches will show up here once they’re added.</Empty>
       )}

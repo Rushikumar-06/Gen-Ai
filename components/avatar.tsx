@@ -35,7 +35,7 @@ export function Avatar({
         width: size,
         height: size,
         fontSize: size * 0.36,
-        ...(color && ({ "--strand": strandOf(color) } as React.CSSProperties)),
+        ...(color && strandOf(color)),
       }}
     >
       {initials[0]}

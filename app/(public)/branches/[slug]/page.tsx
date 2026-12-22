@@ -107,7 +107,7 @@ export default async function BranchPage({ params }: PageProps<"/branches/[slug]
       <header className="head md:py-10!">
         <Current color={branch.color} />
         <Path href="/branches" label="Branches" />
-        <h1 className="title text-[clamp(2.25rem,5vw,4.25rem)] break-words">{branch.name}</h1>
+        <h1 className="title text-[clamp(1.75rem,9vw,2.25rem)] break-words sm:text-[clamp(2.25rem,5vw,4.25rem)]">{branch.name}</h1>
         <p className="mt-2 text-lg text-muted">
           {branch.college}
           {count > 0 && `, ${count} ${count === 1 ? "student" : "students"}`}

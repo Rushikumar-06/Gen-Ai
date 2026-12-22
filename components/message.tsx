@@ -8,7 +8,7 @@ export function Message({ title, text, children }: { title: string; text: string
     <div className="flex min-h-[min(40rem,74dvh)] flex-col justify-center py-12">
       <svg aria-hidden viewBox={`0 0 100 ${COLORS.length * 100}`} preserveAspectRatio="none" className="loose">
         {COLORS.map((color, i) => (
-          <g key={color} style={{ stroke: strandOf(color) }}>
+          <g key={color} style={strandOf(color)}>
             {strandPaths(i, COLORS.length).map((path) => (
               <path key={path} d={path} vectorEffect="non-scaling-stroke" />
             ))}

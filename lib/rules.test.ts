@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ago,
+  byCollege,
   deadlineState,
   fromInputValue,
   greeting,
@@ -180,4 +181,16 @@ test("times read as people say them, in India time", () => {
     ["04:30", "05:00", "12:00", "17:00"].map((time) => greeting(at(`2027-01-10T${time}`))),
     ["Good evening", "Good morning", "Good afternoon", "Good evening"],
   );
+});
+
+test("a college heads its branches only when it has several", () => {
+  const branches = [
+    { name: "Vizag", college: "A College" },
+    { name: "Hyderabad", college: "B College" },
+    { name: "Pune", college: "B College" },
+    { name: "Bhopal", college: "C College" },
+  ];
+  const { alone, shared } = byCollege(branches);
+  assert.deepEqual(alone.map(({ name }) => name), ["Bhopal", "Vizag"]);
+  assert.deepEqual(shared, [["B College", [branches[1], branches[2]]]]);
 });

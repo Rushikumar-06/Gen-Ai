@@ -3,7 +3,6 @@ import Link from "next/link";
 import { AdminTitle } from "@/components/admin-ui";
 import { BranchName } from "@/components/branch";
 import { BranchForm } from "@/components/branch-editor";
-import { byCollege } from "@/components/branch-options";
 import { Icon } from "@/components/icon";
 import { Empty } from "@/components/ui";
 import { requireSuper } from "@/lib/admin";
@@ -35,41 +34,37 @@ export default async function BranchesPage() {
           {branches.length === 0 && (
             <Empty icon="branch">Add the first branch. Sign-up opens once there’s one to choose.</Empty>
           )}
-          {byCollege(branches).map(([college, items]) => (
-            <section key={college}>
-              <h2 className="heading mb-3 text-xl">{college}</h2>
-              <ul className="list">
-                {items.map((branch) => {
-                  const { people, _count: total } = branch;
-                  return (
-                    <li key={branch.id} className="sm:px-6!">
-                      <details className="more">
-                        <summary>
-                          <span className="min-w-0 flex-1">
-                            <span className="heading block text-lg break-words">
-                              <BranchName branch={branch} />
-                            </span>
-                            <span className="block text-[0.9375rem] text-muted">
-                              {people.length > 0 ? `Led by ${people.map(({ name }) => name).join(", ")}` : "No president yet"}
-                              {`, ${total.people} ${total.people === 1 ? "student" : "students"}, ${total.events} ${total.events === 1 ? "event" : "events"}`}
-                            </span>
-                          </span>
-                          <Icon name="plus" />
-                          <span className="sr-only">Edit</span>
-                        </summary>
-                        <div className="pt-4 pb-3">
-                          <BranchForm branch={branch} colleges={colleges} color={branch.color} />
-                          <Link href={`/branches/${branch.slug}`} className="link mt-4 inline-flex min-h-11 items-center">
-                            Open its page
-                          </Link>
-                        </div>
-                      </details>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          <ul className="list empty:hidden">
+            {branches.map((branch) => {
+              const { people, _count: total } = branch;
+              return (
+                <li key={branch.id} className="sm:px-6!">
+                  <details className="more">
+                    <summary>
+                      <span className="min-w-0 flex-1">
+                        <span className="heading block text-lg break-words">
+                          <BranchName branch={branch} />
+                        </span>
+                        <span className="block break-words">{branch.college}</span>
+                        <span className="block text-[0.9375rem] text-muted">
+                          {people.length > 0 ? `Led by ${people.map(({ name }) => name).join(", ")}` : "No president yet"}
+                          {`, ${total.people} ${total.people === 1 ? "student" : "students"}, ${total.events} ${total.events === 1 ? "event" : "events"}`}
+                        </span>
+                      </span>
+                      <Icon name="plus" />
+                      <span className="sr-only">Edit</span>
+                    </summary>
+                    <div className="pt-4 pb-3">
+                      <BranchForm branch={branch} colleges={colleges} color={branch.color} />
+                      <Link href={`/branches/${branch.slug}`} className="link mt-4 inline-flex min-h-11 items-center">
+                        Open its page
+                      </Link>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <section className="panel">
           <h2 className="heading mb-4 text-xl">Add a branch</h2>

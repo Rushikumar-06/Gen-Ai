@@ -13,7 +13,7 @@ export function StudentGrid({ students, heading: Heading = "h3" }: { students: S
         <li
           key={handle}
           className="card group flex-row! items-start gap-4"
-          style={{ "--strand": strandOf(person.branch?.color) } as React.CSSProperties}
+          style={strandOf(person.branch?.color)}
         >
           <span className="portrait">
             <Avatar name={person.name} color={person.branch?.color} size={56} />

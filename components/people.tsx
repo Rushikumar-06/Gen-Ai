@@ -70,7 +70,7 @@ const BranchField = ({
     />
   );
 
-export function InviteForm({ branches, only }: { branches: Choice[]; only?: Choice }) {
+export function InviteForm({ branches, only, at = "" }: { branches: Choice[]; only?: Choice; at?: string }) {
   const router = useRouter();
   const { pending, fields, submit } = useSubmit();
   const [role, setRole] = useState<StaffRole>("CONTENT_MANAGER");
@@ -122,7 +122,7 @@ export function InviteForm({ branches, only }: { branches: Choice[]; only?: Choi
                 </label>
               ))}
             </fieldset>
-            <BranchField key={role} role={role} branches={branches} value="" error={fields.branchId} />
+            <BranchField key={`${role}-${at}`} role={role} branches={branches} value={at} error={fields.branchId} />
           </>
         )}
         <button className="button justify-self-start" disabled={pending} aria-busy={pending}>

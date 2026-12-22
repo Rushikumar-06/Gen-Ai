@@ -6,7 +6,7 @@ import type { WithBranch, WithCategory, WithPhoto } from "@/lib/queries";
 import { formatTime, formatWeekday, greeting, registrationState } from "@/lib/rules";
 import { Avatar } from "./avatar";
 import { BranchName, Current } from "./branch";
-import { byCollege } from "./branch-options";
+import { BranchOptions } from "./branch-options";
 import { Cover } from "./cover";
 import { place, when } from "./event";
 import { Icon, type IconName } from "./icon";
@@ -205,15 +205,7 @@ export function BranchFinder({
           <option value="" disabled>
             Choose your branch
           </option>
-          {byCollege(branches).map(([college, items]) => (
-            <optgroup key={college} label={college}>
-              {items.map(({ slug, name }) => (
-                <option key={slug} value={slug}>
-                  {name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          <BranchOptions branches={branches.map(({ slug, name, college }) => ({ id: slug, name, college }))} />
         </select>
         <button className="button max-sm:w-full">Join</button>
       </Form>

@@ -25,7 +25,7 @@ function Bar() {
       const plain = !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
       if (!link || !plain || link.target || link.hasAttribute("download") || link.getAttribute("href") === "/search")
         return;
-      link.closest<HTMLElement>("[popover]")?.hidePopover();
+      link.closest<HTMLElement>("[popover]")?.hidePopover?.();
       start(new URL(link.href));
     };
     const onSubmit = (event: SubmitEvent) => {

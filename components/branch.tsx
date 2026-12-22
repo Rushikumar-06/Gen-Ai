@@ -1,24 +1,21 @@
 import Link from "next/link";
 import { strandOf } from "@/lib/content";
 import type { BranchAtWork, BranchTag as Tagged } from "@/lib/queries";
-import { formatDate } from "@/lib/rules";
+import { byCollege, formatDate } from "@/lib/rules";
 import { currentPaths, strandPaths } from "@/lib/strands";
-import { byCollege } from "./branch-options";
 import { Icon } from "./icon";
 import { Menu } from "./menu";
 import { FORWARD, href } from "./ui";
-
-const tint = (color: string) => ({ "--strand": strandOf(color) }) as React.CSSProperties;
 
 export function BranchName({ branch, link = false }: { branch: Tagged | null; link?: boolean }) {
   if (!branch) return <span className="branch branch-all">All branches</span>;
   const { name, slug, color, college } = branch;
   return link ? (
-    <Link href={`/branches/${slug}`} title={college} className="branch relative z-1 hover:text-ink hover:underline" style={tint(color)}>
+    <Link href={`/branches/${slug}`} title={college} className="branch relative z-1 hover:text-ink hover:underline" style={strandOf(color)}>
       {name}
     </Link>
   ) : (
-    <span className="branch" style={tint(color)}>
+    <span className="branch" style={strandOf(color)}>
       {name}
     </span>
   );
@@ -36,6 +33,7 @@ export function BranchMenu({
   current?: Tagged;
 }) {
   if (branches.length === 0) return null;
+  const { alone, shared } = byCollege(branches);
   const item = (label: string, slug?: string, color?: string) => (
     <li key={slug ?? ""}>
       <Link
@@ -43,7 +41,7 @@ export function BranchMenu({
         scroll={false}
         aria-current={current?.slug === slug ? "true" : undefined}
         className="menu-item"
-        style={color ? tint(color) : undefined}
+        style={color ? strandOf(color) : undefined}
       >
         <span className={`branch ${color ? "" : "branch-all"}`}>{label}</span>
         <Icon name="check" className="ml-auto size-4 opacity-0" />
@@ -62,8 +60,11 @@ export function BranchMenu({
         </>
       }
     >
-      <ul>{item("All branches")}</ul>
-      {byCollege(branches).map(([college, items]) => (
+      <ul>
+        {item("All branches")}
+        {alone.map(({ name, slug, color }) => item(name, slug, color))}
+      </ul>
+      {shared.map(([college, items]) => (
         <section key={college}>
           <h2 className="px-3 pt-3 pb-1 text-sm text-muted">{college}</h2>
           <ul>{items.map(({ name, slug, color }) => item(name, slug, color))}</ul>
@@ -73,14 +74,22 @@ export function BranchMenu({
   );
 }
 
-export function Strands({ branches, heading: Heading = "h3" }: { branches: BranchAtWork[]; heading?: "h2" | "h3" }) {
+export function Strands({
+  branches,
+  now,
+  heading: Heading = "h3",
+}: {
+  branches: BranchAtWork[];
+  now: Date;
+  heading?: "h2" | "h3";
+}) {
   return (
     <ul className="strands" style={{ "--count": branches.length } as React.CSSProperties}>
       {branches.map((branch, i) => {
         const next = branch.events[0];
         const students = branch._count.people;
         return (
-          <li key={branch.id} className="group" style={tint(branch.color)}>
+          <li key={branch.id} className="group" style={strandOf(branch.color)}>
             <svg aria-hidden viewBox={`0 0 100 ${branches.length * 100}`} preserveAspectRatio="none" className="strand">
               {strandPaths(i, branches.length).map((path) => (
                 <path key={path} d={path} vectorEffect="non-scaling-stroke" />
@@ -99,7 +108,11 @@ export function Strands({ branches, heading: Heading = "h3" }: { branches: Branc
             </div>
             {next && (
               <p className="min-w-0 basis-56 text-[0.9375rem] max-lg:hidden">
-                <span className="block text-muted">Next, on {formatDate(next.startAt)}</span>
+                {next.startAt <= now ? (
+                  <span className="block font-semibold text-hot">Happening now</span>
+                ) : (
+                  <span className="block text-muted">Next, on {formatDate(next.startAt)}</span>
+                )}
                 <span className="block truncate font-semibold">{next.title}</span>
               </p>
             )}
@@ -113,7 +126,7 @@ export function Strands({ branches, heading: Heading = "h3" }: { branches: Branc
 
 export function Current({ color, className = "max-md:h-21" }: { color: string; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 900 200" preserveAspectRatio="none" className={`current ${className}`} style={tint(color)}>
+    <svg aria-hidden viewBox="0 0 900 200" preserveAspectRatio="none" className={`current ${className}`} style={strandOf(color)}>
       {currentPaths().map((path) => (
         <path key={path} d={path} vectorEffect="non-scaling-stroke" />
       ))}

@@ -47,8 +47,7 @@ export const STRANDS = {
   rose: { label: "Rose", hex: "#ff3f7f" },
 };
 export function strandOf(name?: string | null) {
-  const hex = STRANDS[name as keyof typeof STRANDS]?.hex;
-  return hex ? `light-dark(${hex}, color-mix(in oklab, ${hex} 78%, white))` : "var(--control)";
+  return { "--hue": STRANDS[name as keyof typeof STRANDS]?.hex ?? "var(--control)" } as React.CSSProperties;
 }
 
 export const ANNOUNCEMENT = "announcement";

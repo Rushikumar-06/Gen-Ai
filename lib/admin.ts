@@ -70,12 +70,13 @@ export const adminPage = (page: number) => ({ skip: (page - 1) * ADMIN_PAGE_SIZE
 
 export async function listContent(
   kind: Kind,
-  { query, status, page }: { query: string; status?: "DRAFT" | "PUBLISHED"; page: number },
+  { query, status, branchId, page }: { query: string; status?: "DRAFT" | "PUBLISHED"; branchId?: string; page: number },
 ) {
   const admin = await requireKind(kind);
   const label = kind === "members" ? "name" : "title";
   const where = {
     ...(status ? { status } : EDITABLE),
+    ...(branchId && { branchId }),
     ...withinReach(admin),
     ...(query && { [label]: { contains: query, mode: "insensitive" } }),
   };
