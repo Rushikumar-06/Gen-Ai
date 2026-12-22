@@ -1,6 +1,8 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { cache } from "react";
 import type { Event, Prisma } from "@/generated/prisma/client";
+import { getPerson } from "./person";
 import { prisma } from "./prisma";
 import { isPastEvent, registrationState } from "./rules";
 
@@ -11,10 +13,25 @@ type Details = {
   phone: string | null;
   course: string | null;
   answer: string | null;
+  personId: string | null;
+  branchId: string | null;
 };
 export type RegisterResult =
   | { ok: true; code: string; status: "CONFIRMED" | "WAITLISTED" }
-  | { ok: false; reason: "closed" | "full" | "duplicate" };
+  | { ok: false; reason: "closed" | "full" | "duplicate" | "yours" };
+
+export const myPlaces = cache(async () => {
+  const person = await getPerson();
+  const rows = person
+    ? await prisma.registration.findMany({
+        where: { personId: person.id, status: { not: "CANCELLED" } },
+        select: { eventId: true, code: true, status: true },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+      })
+    : [];
+  return new Map(rows.map(({ eventId, ...place }) => [eventId, place]));
+});
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = () => Array.from({ length: 14 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
@@ -39,6 +56,9 @@ export function register(eventId: string, details: Details, now = new Date()): P
     const key = { eventId_email: { eventId, email: details.email } };
     const earlier = await tx.registration.findUnique({ where: key });
     if (earlier && earlier.status !== "CANCELLED") return { ok: false, reason: "duplicate" };
+    const { personId } = details;
+    if (personId && (await tx.registration.count({ where: { eventId, personId, status: { not: "CANCELLED" } } })))
+      return { ok: false, reason: "yours" };
 
     const full = event.capacity !== null && (await confirmedCount(tx, eventId)) >= event.capacity;
     if (full && !event.waitlist) return { ok: false, reason: "full" };

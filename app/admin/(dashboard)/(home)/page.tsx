@@ -2,27 +2,38 @@ import Link from "next/link";
 import { AdminTitle } from "@/components/admin-ui";
 import { DateTile } from "@/components/event";
 import { Icon, iconFor, type IconName } from "@/components/icon";
+import { isSuper, kindsOf } from "@/lib/access";
 import { countContent, requireAdmin } from "@/lib/admin";
-import { KIND_LABELS, KINDS } from "@/lib/content";
+import { KIND_LABELS, type Kind } from "@/lib/content";
+import { countReported } from "@/lib/discussions";
 import { prisma } from "@/lib/prisma";
 import { listEvents } from "@/lib/queries";
-import { formatDateTime } from "@/lib/rules";
+import { formatDateTime, greeting } from "@/lib/rules";
+import { countWaiting } from "@/lib/submissions";
 
-const ACTIONS: { href: string; label: string; note: string; icon: IconName }[] = [
-  { href: "/admin/articles/new", label: "Write an article", note: "A tutorial, write-up or notes", icon: "article" },
-  { href: "/admin/events/new", label: "Add an event", note: "With registration if you need it", icon: "calendar" },
-  { href: "/admin/updates/new", label: "Post an update", note: "A hackathon, deadline or news", icon: "update" },
+const ACTIONS: { kind: Kind; label: string; note: string }[] = [
+  { kind: "articles", label: "Write an article", note: "A tutorial, write-up or notes" },
+  { kind: "events", label: "Add an event", note: "With registration if you need it" },
+  { kind: "updates", label: "Post an update", note: "An announcement, hackathon or deadline" },
 ];
 
-const ROW = "group flex min-h-13 items-center gap-3.5 rounded-lg px-3 py-2 transition-colors hover:bg-sunken";
+const ROW = "group flex min-h-12 items-center gap-3.5 rounded-lg px-3 py-2 transition-colors hover:bg-sunken";
 
 export default async function DashboardPage() {
   const admin = await requireAdmin();
-  const [counts, unread, { items: events }, activity] = await Promise.all([
-    Promise.all(KINDS.map(countContent)),
-    prisma.message.count({ where: { readAt: null } }),
-    listEvents({ past: false, page: 1, now: new Date() }),
-    admin.role === "OWNER" ? prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 5 }) : [],
+  const all = isSuper(admin);
+  const kinds = kindsOf(admin);
+  const now = new Date();
+  const [counts, submissions, reports, unread, { items: events }, activity, homeless] = await Promise.all([
+    Promise.all(kinds.map(countContent)),
+    countWaiting(admin),
+    countReported(admin),
+    all ? prisma.message.count({ where: { readAt: null } }) : 0,
+    kinds.includes("events")
+      ? listEvents({ past: false, page: 1, now, branch: all ? undefined : admin.branch?.slug, only: true })
+      : { items: [] },
+    all ? prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 5 }) : [],
+    all ? prisma.branch.count() : 1,
   ]);
   const next = events.slice(0, 4);
   const going = await prisma.registration.groupBy({
@@ -30,11 +41,21 @@ export default async function DashboardPage() {
     where: { eventId: { in: next.map(({ id }) => id) }, status: "CONFIRMED" },
     _count: true,
   });
-  const waiting = [
-    ...(unread > 0
-      ? [{ href: "/admin/inbox", icon: "mail" as IconName, text: `${unread} unread ${unread === 1 ? "message" : "messages"}`, action: "Read" }]
+  const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  const waiting: { href: string; icon: IconName; text: string; action: string }[] = [
+    ...(homeless === 0
+      ? [{ href: "/admin/branches", icon: "branch" as const, text: "Sign-up is closed until you add a branch", action: "Add" }]
       : []),
-    ...KINDS.flatMap((kind, i) => {
+    ...(submissions > 0
+      ? [{ href: "/admin/submissions", icon: "review" as const, text: `${plural(submissions, "submission")} to review`, action: "Review" }]
+      : []),
+    ...(reports > 0
+      ? [{ href: "/admin/discussions", icon: "flag" as const, text: `${plural(reports, "reported post")}`, action: "Look" }]
+      : []),
+    ...(unread > 0
+      ? [{ href: "/admin/inbox", icon: "mail" as const, text: plural(unread, "unread message"), action: "Read" }]
+      : []),
+    ...kinds.flatMap((kind, i) => {
       const { draft } = counts[i];
       if (!draft) return [];
       const name = draft === 1 ? KIND_LABELS[kind].one : kind === "members" ? "team members" : kind;
@@ -44,119 +65,126 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <AdminTitle title={`Hello, ${admin.name.split(" ")[0]}`} note="What would you like to do?" mesh />
-      <ul className="grid gap-5 sm:grid-cols-3">
-        {ACTIONS.map(({ href, label, note, icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="panel group flex h-full items-center gap-5 sm:flex-col sm:items-start sm:gap-8"
-            >
-              <span className="flex w-full items-center justify-between text-accent max-sm:w-auto">
-                <Icon name={icon} className="size-8" />
-                <Icon name="next" className="size-5 transition-transform group-hover:translate-x-1 max-sm:hidden" />
-              </span>
-              <span>
-                <span className="heading block text-xl">{label}</span>
-                <span className="mt-0.5 block text-muted">{note}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6 grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
-        <section className="panel">
-          <h2 className="heading mb-2 text-xl">Needs attention</h2>
-          {waiting.length === 0 && (
-            <p className="flex items-center gap-3 py-2 text-muted">
-              <Icon name="check" className="size-6 text-good" />
-              You’re all caught up.
-            </p>
-          )}
-          <ul className="-mx-3">
-            {waiting.map(({ href, icon, text, action }) => (
-              <li key={href}>
-                <Link href={href} className={ROW}>
-                  <Icon name={icon} className="size-5 text-hot" />
-                  <span className="min-w-0 flex-1 font-semibold">{text}</span>
-                  <span className="font-semibold text-accent underline-offset-4 group-hover:underline">{action}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <h2 className="heading mt-6 mb-2 text-xl">On the site</h2>
-          <ul className="-mx-3 grid grid-cols-2">
-            {KINDS.map((kind, i) => (
-              <li key={kind}>
-                <Link href={`/admin/${kind}`} className={`${ROW} min-h-11!`}>
-                  <Icon name={iconFor(`/admin/${kind}`)} className="size-5 text-muted" />
-                  <span className="min-w-0 truncate">{KIND_LABELS[kind].many}</span>
-                  <span className="ml-auto font-semibold">{counts[i].published}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="panel">
-          <h2 className="heading mb-2 text-xl">Coming up</h2>
-          {next.length === 0 && (
-            <p className="py-2 text-muted">
-              No events are scheduled.{" "}
-              <Link href="/admin/events/new" className="link">
-                Add one
-              </Link>
-            </p>
-          )}
-          <ul className="grid gap-4 pt-2">
-            {next.map((event) => {
-              const count = going.find(({ eventId }) => eventId === event.id)?._count ?? 0;
-              return (
-                <li key={event.id} className="flex gap-4">
-                  <span className="w-14 shrink-0">
-                    <DateTile date={event.startAt} small />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold break-words">
-                      <Link href={`/admin/events/${event.id}`} className="underline-offset-4 hover:underline">
-                        {event.title}
-                      </Link>
-                    </h3>
-                    {event.regMode === "SITE" ? (
-                      <Link href={`/admin/events/${event.id}/attendees`} className="link inline-flex min-h-11 items-center">
-                        {count}
-                        {event.capacity ? ` of ${event.capacity} seats taken` : " registered"}
-                      </Link>
-                    ) : (
-                      <p className="text-muted">No registrations on this site</p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        {admin.role === "OWNER" && (
-          <section className="panel lg:max-2xl:col-span-2">
-            <div className="-mt-2 flex items-center justify-between gap-4">
-              <h2 className="heading text-xl">Recent changes</h2>
-              <Link href="/admin/activity" className="link inline-flex min-h-11 items-center">
-                See all
-              </Link>
-            </div>
-            {activity.length === 0 && <p className="py-2 text-muted">Changes by you and other admins show up here.</p>}
-            <ul>
-              {activity.map((entry) => (
-                <li key={entry.id} className="border-t py-3 first:border-0 first:pt-0">
-                  <p className="break-words">
-                    <span className="font-semibold">{entry.adminName}</span> {entry.action.toLowerCase()}{" "}
-                    <span className="font-semibold">{entry.target}</span>
-                  </p>
-                  <p className="text-[0.9375rem] text-muted">{formatDateTime(entry.createdAt)}</p>
+      <AdminTitle
+        title={`${greeting(now)}, ${admin.name.split(" ")[0]}`}
+        note={admin.branch && !all ? `You look after ${admin.branch.name}, ${admin.branch.college}.` : undefined}
+        mesh
+      />
+      <div className="columns">
+        <div className="column">
+          <section className="max-lg:order-first">
+            <h2 className="heading mb-1 text-xl">Needs attention</h2>
+            {waiting.length === 0 && (
+              <p className="flex items-center gap-3 py-2 text-muted">
+                <Icon name="check" className="size-6 text-good" />
+                You’re all caught up.
+              </p>
+            )}
+            <ul className="-mx-3">
+              {waiting.map(({ href, icon, text, action }) => (
+                <li key={href}>
+                  <Link href={href} className={ROW}>
+                    <Icon name={icon} className="size-5 text-hot" />
+                    <span className="min-w-0 flex-1 font-semibold">{text}</span>
+                    <span className="font-semibold text-accent underline-offset-4 group-hover:underline">{action}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
           </section>
-        )}
+          {kinds.includes("events") && (
+            <section>
+              <h2 className="heading mb-1 text-xl">Coming up</h2>
+              {next.length === 0 && (
+                <p className="py-2 text-muted">
+                  No events are scheduled.{" "}
+                  <Link href="/admin/events/new" className="link">
+                    Add one
+                  </Link>
+                </p>
+              )}
+              <ul className="rows">
+                {next.map((event) => {
+                  const count = going.find(({ eventId }) => eventId === event.id)?._count ?? 0;
+                  return (
+                    <li key={event.id} className="flex items-center gap-5">
+                      <DateTile date={event.startAt} />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="heading text-lg break-words">
+                          <Link href={`/admin/events/${event.id}`} className="underline-offset-4 hover:underline">
+                            {event.title}
+                          </Link>
+                        </h3>
+                        {event.regMode === "SITE" ? (
+                          <Link
+                            href={`/admin/events/${event.id}/attendees`}
+                            className="link inline-flex min-h-11 items-center"
+                          >
+                            {count}
+                            {event.capacity ? ` of ${event.capacity} seats taken` : " registered"}
+                          </Link>
+                        ) : (
+                          <p className="text-muted">No registrations on this site</p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {all && activity.length > 0 && (
+            <section>
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="heading text-xl">Recent changes</h2>
+                <Link href="/admin/activity" className="link inline-flex min-h-11 items-center">
+                  See all
+                </Link>
+              </div>
+              <ul>
+                {activity.map((entry) => (
+                  <li key={entry.id} className="border-t py-3">
+                    <p className="break-words">
+                      <span className="font-semibold">{entry.adminName}</span> {entry.action.toLowerCase()}{" "}
+                      <span className="font-semibold">{entry.target}</span>
+                    </p>
+                    <p className="text-[0.9375rem] text-muted">{formatDateTime(entry.createdAt)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        <aside className="grid gap-8 max-lg:order-first">
+          <ul className="list">
+            {ACTIONS.filter(({ kind }) => kinds.includes(kind)).map(({ kind, label, note }) => (
+              <li key={kind} className="group flex items-center gap-4">
+                <Icon name={iconFor(`/admin/${kind}`)} className="size-6 text-accent" />
+                <span className="min-w-0 flex-1">
+                  <Link href={`/admin/${kind}/new`} className="heading block text-lg after:absolute after:inset-0">
+                    {label}
+                  </Link>
+                  <span className="block text-[0.9375rem] text-muted">{note}</span>
+                </span>
+                <Icon name="plus" className="size-5 text-muted transition-colors group-hover:text-ink" />
+              </li>
+            ))}
+          </ul>
+          <section className="max-lg:hidden">
+            <h2 className="heading mb-1 text-xl">On the site</h2>
+            <ul className="-mx-3">
+              {kinds.map((kind, i) => (
+                <li key={kind}>
+                  <Link href={`/admin/${kind}`} className={`${ROW} min-h-11!`}>
+                    <Icon name={iconFor(`/admin/${kind}`)} className="size-5 text-muted" />
+                    <span className="min-w-0 truncate">{KIND_LABELS[kind].many}</span>
+                    <span className="ml-auto font-semibold">{counts[i].published}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
       </div>
     </>
   );

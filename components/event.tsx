@@ -1,29 +1,44 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import type { Event } from "@/generated/prisma/client";
 import { REG_STATUSES } from "@/lib/content";
 import type { WithCategory, WithPhoto } from "@/lib/queries";
+import { myPlaces } from "@/lib/registration";
 import {
   daysUntil,
   formatDateTime,
   formatDay,
   formatMonth,
+  formatMonthYear,
   formatTime,
   formatWeekday,
   isLink,
   isPastEvent,
   registrationState,
 } from "@/lib/rules";
+import { BranchName } from "./branch";
 import { Cover } from "./cover";
 import { Icon, type IconName } from "./icon";
 import { FORWARD, Path, Tag } from "./ui";
 
-export function RegistrationBadge({ event, now }: { event: Event; now: Date }) {
-  if (event.regMode === "NONE") return null;
+export const PLACE = { CONFIRMED: "You have a seat", WAITLISTED: "On the waitlist", CANCELLED: "Cancelled" };
+
+export async function RegistrationBadge({ event, now }: { event: Event; now: Date }) {
+  const place = !isPastEvent(event, now) && (await myPlaces()).get(event.id);
+  if (!place && event.regMode === "NONE") return null;
   const state = registrationState(event, now);
-  const style = state === "OPEN" ? "bg-good-soft text-good" : "bg-sunken text-muted";
+  const style = place
+    ? "bg-accent-soft text-accent"
+    : state === "OPEN"
+      ? "bg-good-soft text-good"
+      : "bg-sunken text-muted";
   return (
-    <span className={`rounded-full px-2.5 py-0.5 text-[0.9375rem] font-semibold ${style}`}>
-      {state === "COMPLETED" ? "Completed" : `Registration ${REG_STATUSES[state].toLowerCase()}`}
+    <span className={`rounded-full px-2.5 py-0.5 text-[0.9375rem] font-semibold whitespace-nowrap ${style}`}>
+      {place
+        ? PLACE[place.status]
+        : state === "COMPLETED"
+          ? "Completed"
+          : `Registration ${REG_STATUSES[state].toLowerCase()}`}
     </span>
   );
 }
@@ -35,67 +50,96 @@ export function when(event: Pick<Event, "startAt" | "endAt">, now: Date) {
   return days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
-export function DateTile({ date, small = false }: { date: Date; small?: boolean }) {
+export function DateTile({ date }: { date: Date }) {
   return (
-    <time dateTime={date.toISOString()} className="flex shrink-0 flex-col items-start leading-none">
+    <time dateTime={date.toISOString()} className="flex w-13 shrink-0 flex-col items-start leading-none">
       <span className="text-[0.9375rem] font-semibold text-accent">{formatMonth(date)}</span>
-      <span className={`title mt-1 overflow-clip ${small ? "text-4xl" : "text-[clamp(2.75rem,4.5vw,4rem)]"}`}>
-        <span className="roll block">{formatDay(date)}</span>
-      </span>
+      <span className="title mt-1 text-4xl">{formatDay(date)}</span>
     </time>
   );
 }
 
 export const place = (venue: string) => (isLink(venue) ? "Online" : venue);
 
-export function EventList({ events, now }: { events: WithPhoto<WithCategory<Event>>[]; now: Date }) {
+function Soon({ event, now }: { event: Event; now: Date }) {
+  const soon = when(event, now);
+  if (!soon) return null;
+  const live = event.startAt <= now;
   return (
-    <ul className="rise">
-      {events.map((event, i) => {
-        const soon = when(event, now);
-        return (
+    <span className="inline-flex items-center gap-2 font-semibold whitespace-nowrap text-hot">
+      {live && <span aria-hidden className="live" />}
+      {soon}
+    </span>
+  );
+}
+
+export function EventRows({
+  events,
+  now,
+  heading: Heading = "h3",
+  photos = false,
+}: {
+  events: WithPhoto<WithCategory<Event>>[];
+  now: Date;
+  heading?: "h2" | "h3";
+  photos?: boolean;
+}) {
+  return (
+    <ul className="rows">
+      {events.map((event) => (
+        <ViewTransition key={event.id} update="row" default="none">
           <li
-            key={event.id}
-            className="card group grid! grid-cols-[3.75rem_minmax(0,1fr)] gap-x-5 gap-y-6 rounded-none border-t py-9 first:border-0 first:pt-0 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[6rem_minmax(0,1fr)_clamp(16rem,26vw,24rem)]"
+            className={`group grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:gap-x-6 ${
+              photos ? "py-5! lg:grid-cols-[4rem_minmax(0,1fr)_auto_11rem]" : ""
+            }`}
           >
             <DateTile date={event.startAt} />
-            <div className="flex min-w-0 flex-col items-start gap-2">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-3.5 gap-y-0.5 text-[0.9375rem]">
                 <Tag category={event.category} />
-                <RegistrationBadge event={event} now={now} />
-              </div>
-              <h2 className="title text-[clamp(1.5rem,2.4vw,2.125rem)] break-words">
+                <BranchName branch={event.branch} />
+              </p>
+              <Heading className={`heading mt-0.5 break-words ${photos ? "text-xl sm:text-[1.4375rem]" : "text-lg"}`}>
                 <Link href={`/events/${event.slug}`} transitionTypes={FORWARD} className="after:absolute after:inset-0">
                   <span className="hop">{event.title}</span>
                 </Link>
-              </h2>
-              <p className="line-clamp-2 max-w-2xl text-muted">{event.description}</p>
-              <ul className="mt-1 grid gap-1.5 text-[0.9375rem]">
-                <li className="flex gap-2.5">
-                  <Icon name="clock" className="mt-0.5 size-5 text-muted" />
-                  <span>
-                    {formatWeekday(event.startAt)}, {formatTime(event.startAt)}
-                    {soon && <span className="ml-2 font-semibold whitespace-nowrap text-hot">{soon}</span>}
-                  </span>
-                </li>
-                <li className="flex min-w-0 gap-2.5">
-                  <Icon name="pin" className="mt-0.5 size-5 text-muted" />
-                  <span className="min-w-0 break-words">{place(event.venue)}</span>
-                </li>
-              </ul>
+              </Heading>
+              {photos && <p className="mt-1 line-clamp-1 max-w-2xl text-muted">{event.description}</p>}
+              <p className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[0.9375rem] text-muted">
+                <span>
+                  {formatWeekday(event.startAt)}, {formatTime(event.startAt)}
+                </span>
+                <span className="min-w-0 break-words">{place(event.venue)}</span>
+              </p>
             </div>
-            <Cover
-              src={event.photo}
-              morph={event.id}
-              eager={i < 2}
-              sizes="(min-width: 1024px) 26vw, 92vw"
-              className="max-lg:order-first max-lg:col-span-2 lg:aspect-3/2"
-            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] max-sm:col-start-2 sm:max-w-44 sm:flex-col sm:items-end">
+              <Soon event={event} now={now} />
+              <RegistrationBadge event={event} now={now} />
+            </div>
+            {photos && (
+              <Cover
+                src={event.photo}
+                morph={event.id}
+                sizes="11rem"
+                className="aspect-3/2 rounded-xl max-lg:hidden"
+              />
+            )}
           </li>
-        );
-      })}
+        </ViewTransition>
+      ))}
     </ul>
   );
+}
+
+export function EventList({ events, now }: { events: WithPhoto<WithCategory<Event>>[]; now: Date }) {
+  return [...Map.groupBy(events, ({ startAt }) => formatMonthYear(startAt))].map(([month, items]) => (
+    <section key={month} className="mb-8">
+      <ViewTransition update="row" default="none">
+        <h2 className="mb-1 w-fit font-semibold text-muted">{month}</h2>
+      </ViewTransition>
+      <EventRows events={items} now={now} photos />
+    </section>
+  ));
 }
 
 function Fact({ icon, children }: { icon: IconName; children: React.ReactNode }) {
@@ -111,7 +155,7 @@ export function EventFacts({ event, now }: { event: Event; now: Date }) {
   const sameDay = event.endAt && formatWeekday(event.startAt) === formatWeekday(event.endAt);
   const soon = when(event, now);
   return (
-    <ul className="draw-list grid gap-4">
+    <ul className="grid gap-4">
       <Fact icon="calendar">
         <p className="font-semibold">
           <time dateTime={event.startAt.toISOString()}>{formatWeekday(event.startAt)}</time>
@@ -162,22 +206,22 @@ export function EventView({
         <span aria-hidden className="mesh" />
         <Path href="/events" label="Events">
           <Tag category={event.category} />
+          <BranchName branch={event.branch} link />
           <RegistrationBadge event={event} now={now} />
         </Path>
-        <h1 data-enter="lines" className="title max-w-[24ch] text-[clamp(2.25rem,4.6vw,4.25rem)] break-words">{event.title}</h1>
+        <h1 className="title max-w-[24ch] text-[clamp(2rem,3.8vw,3.375rem)] break-words">{event.title}</h1>
       </header>
       <div className="columns lg:grid-rows-[auto_1fr]">
-          <Cover
-            src={event.photo}
-            alt={event.posterUrl ? `Poster for ${event.title}` : ""}
-            morph={event.id}
-            eager
-            drift={!event.posterUrl}
-            sizes="(min-width: 1024px) 60vw, 92vw"
-            className="md:aspect-2/1"
-          />
-          {aside && <div className="lift lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">{aside}</div>}
-          <div className="grid min-w-0 gap-10">
+        <Cover
+          src={event.photo}
+          alt={event.posterUrl ? `Poster for ${event.title}` : ""}
+          morph={event.id}
+          eager
+          sizes="(min-width: 1024px) 60vw, 92vw"
+          className="md:aspect-2/1"
+        />
+        {aside && <div className="lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">{aside}</div>}
+        <div className="grid min-w-0 gap-10">
           <div className="grid max-w-[46rem] gap-9 text-lg leading-relaxed">
             <p className="break-words whitespace-pre-line">{event.description}</p>
             {event.eligibility && (
@@ -194,7 +238,7 @@ export function EventView({
             )}
           </div>
           {children}
-          </div>
+        </div>
       </div>
     </article>
   );

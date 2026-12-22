@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef } from "react";
+import { Avatar } from "./avatar";
 import { Icon, iconFor } from "./icon";
 import { Mark } from "./mark";
 
 export type NavItem = { href: string; label: string; count?: number };
 export type NavGroup = { title?: string; links: NavItem[] };
+export type Account = { name: string; place: string; color?: string } | null;
 
 function useActive() {
   const path = usePathname();
@@ -17,7 +19,7 @@ function useActive() {
 function Count({ value, className }: { value?: number; className: string }) {
   if (!value) return null;
   return (
-    <span className={`rounded-full bg-primary px-1.5 text-center text-xs leading-5 min-w-5 font-semibold text-white ${className}`}>
+    <span className={`min-w-5 rounded-full bg-primary px-1.5 text-center text-xs leading-5 font-semibold text-white ${className}`}>
       {value > 99 ? "99+" : value}
       <span className="sr-only"> new</span>
     </span>
@@ -27,14 +29,15 @@ function Count({ value, className }: { value?: number; className: string }) {
 export function SideNav({ groups }: { groups: NavGroup[] }) {
   const active = useActive();
   const path = usePathname();
+  const long = groups.flatMap(({ links }) => links).length > 12;
 
   return (
-    <nav aria-label="Main" className="nav-list">
+    <nav aria-label="Main" className={`nav-list ${long ? "nav-long" : ""}`}>
       <Mark on={path} />
       {groups.map(({ title, links }, i) => (
         <Fragment key={title ?? i}>
-          {title && <h2 className="nav-title mt-5 mb-1 px-3 text-sm text-muted">{title}</h2>}
-          <ul className="grid gap-0.5">
+          {title && <h2 className="nav-title px-3 text-sm text-muted">{title}</h2>}
+          <ul className={`grid gap-0.5 ${title ? "nav-group" : ""}`}>
             {links.map(({ href, label, count }) => (
               <li key={href + label}>
                 <Link href={href} className="nav-link" aria-current={active(href) ? "page" : undefined}>
@@ -48,6 +51,31 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
         </Fragment>
       ))}
     </nav>
+  );
+}
+
+export function AccountCard({ account, href = "/account" }: { account: NonNullable<Account>; href?: string }) {
+  const active = useActive();
+  return (
+    <Link href={href} className="account" aria-current={active(href) ? "page" : undefined}>
+      <Avatar name={account.name} color={account.color} size={34} />
+      <span className="min-w-0 max-w-full max-wide:hidden">
+        <span className="block truncate font-semibold">{account.name}</span>
+        <span className="block truncate text-sm text-muted">{account.place}</span>
+      </span>
+      <span className="wide:hidden">Account</span>
+    </Link>
+  );
+}
+
+export function TopAccount({ account }: { account: Account }) {
+  const active = useActive();
+  const link = account ? "/account" : "/sign-in";
+  return (
+    <Link href={link} className="icon-button" aria-current={active(link) ? "page" : undefined}>
+      {account ? <Avatar name={account.name} color={account.color} size={32} /> : <Icon name="person" />}
+      <span className="sr-only">{account ? "Your account" : "Sign in"}</span>
+    </Link>
   );
 }
 
@@ -74,12 +102,19 @@ export function CollapseMenu() {
   );
 }
 
-export function BottomNav({ links, children }: { links: NavItem[]; children: React.ReactNode }) {
+export function BottomNav({
+  tabs,
+  rest,
+  children,
+}: {
+  tabs: NavItem[];
+  rest: NavItem[];
+  children: React.ReactNode;
+}) {
   const active = useActive();
   const path = usePathname();
   const sheet = useRef<HTMLDialogElement>(null);
-  const tabs = links.slice(0, 4);
-  const rest = links.slice(4);
+  const waiting = rest.reduce((sum, { count = 0 }) => sum + count, 0);
 
   useEffect(() => sheet.current?.close(), [path]);
 
@@ -90,12 +125,13 @@ export function BottomNav({ links, children }: { links: NavItem[]; children: Rea
           <Link key={href + label} href={href} className="tab relative" aria-current={active(href) ? "page" : undefined}>
             <Icon name={iconFor(href)} className="size-5" />
             <span>{label}</span>
-            <Count value={count} className="absolute top-0.5 left-1/2 ml-2" />
+            <Count value={count} className="absolute top-0.5 right-[max(0px,calc(50%-2rem))]" />
           </Link>
         ))}
-        <button type="button" className="tab" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+        <button type="button" className="tab relative" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
           <Icon name="menu" className="size-5" />
           <span>More</span>
+          <Count value={waiting} className="absolute top-0.5 right-[max(0px,calc(50%-2rem))]" />
         </button>
       </nav>
       <dialog
@@ -114,7 +150,7 @@ export function BottomNav({ links, children }: { links: NavItem[]; children: Rea
           </button>
         </div>
         <ul className="mt-2">
-          {rest.map(({ href, label }) => (
+          {rest.map(({ href, label, count }) => (
             <li key={href + label}>
               <Link
                 href={href}
@@ -123,6 +159,7 @@ export function BottomNav({ links, children }: { links: NavItem[]; children: Rea
               >
                 <Icon name={iconFor(href)} />
                 {label}
+                <Count value={count} className="ml-auto" />
               </Link>
             </li>
           ))}

@@ -1,5 +1,6 @@
+import Form from "next/form";
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { Fragment, ViewTransition } from "react";
 import { colorOf } from "@/lib/content";
 import { Icon, type IconName } from "./icon";
 import { Mark } from "./mark";
@@ -22,11 +23,25 @@ export const FORWARD = ["forward"];
 const BACK = ["back"];
 const TURN = { forward: "forward", back: "back", default: "page" };
 
-export function Page({ children }: { children: React.ReactNode }) {
+export function Page({ children, arrivals }: { children: React.ReactNode; arrivals?: boolean }) {
   return (
     <ViewTransition enter={TURN} exit={TURN} default="none">
-      <Motion>{children}</Motion>
+      <Motion arrivals={arrivals}>{children}</Motion>
     </ViewTransition>
+  );
+}
+
+export function Headline({ text, className }: { text: string; className: string }) {
+  return (
+    <h1 className={`title ${className}`}>
+      {text.split(/\s+/).map((word, i) => (
+        <Fragment key={i}>
+          <span className="headline-word">
+            <span style={{ "--at": i } as React.CSSProperties}>{word}</span>
+          </span>{" "}
+        </Fragment>
+      ))}
+    </h1>
   );
 }
 
@@ -107,20 +122,53 @@ export function PageIntro({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="head flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+    <header className="head flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
       <span aria-hidden className="mesh" />
       <div className="min-w-0">
-        <h1 data-enter="lines" className="title text-[clamp(2.5rem,5vw,4.25rem)] break-words">
-          {title}
-        </h1>
-        {children && (
-          <p data-enter="lines" className="mt-4 max-w-2xl text-lg text-muted">
-            {children}
-          </p>
-        )}
+        <h1 className="title text-[clamp(2rem,3.4vw,2.75rem)] break-words">{title}</h1>
+        {children && <p className="mt-2 max-w-2xl text-muted">{children}</p>}
       </div>
       {tools}
     </header>
+  );
+}
+
+export function Filters({ children }: { children: React.ReactNode }) {
+  return <div className="mb-8 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 sm:gap-x-8">{children}</div>;
+}
+
+export function SearchField({
+  path,
+  label,
+  query,
+  hidden = {},
+}: {
+  path: string;
+  label: string;
+  query: string;
+  hidden?: Record<string, string | undefined>;
+}) {
+  return (
+    <Form action={path} role="search" className="relative min-w-0 flex-1 basis-40 sm:w-64 sm:flex-none">
+      {Object.entries(hidden).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+      <label htmlFor="q" className="sr-only">
+        {label}
+      </label>
+      <input
+        key={query}
+        id="q"
+        name="q"
+        type="search"
+        defaultValue={query}
+        maxLength={100}
+        placeholder={label}
+        className="input pr-11 text-ellipsis"
+      />
+      <button className="icon-button absolute inset-y-0 right-0 text-muted">
+        <Icon name="search" className="size-5" />
+        <span className="sr-only">Search</span>
+      </button>
+    </Form>
   );
 }
 

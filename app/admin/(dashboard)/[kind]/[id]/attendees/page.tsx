@@ -3,13 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cancelPlace, deleteRegistration } from "@/app/admin/manage-actions";
 import { ActionButton } from "@/components/action-button";
-import { AdminTitle, Badge, SearchBox } from "@/components/admin-ui";
+import { AdminTitle, Badge } from "@/components/admin-ui";
 import { AttendanceToggle } from "@/components/attendance-toggle";
+import { BranchName } from "@/components/branch";
 import { Icon } from "@/components/icon";
-import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { ADMIN_PAGE_SIZE, adminPage, requireAdmin } from "@/lib/admin";
+import { Empty, href, one, pageNumber, Pagination, SearchField, Tabs } from "@/components/ui";
+import { ADMIN_PAGE_SIZE, adminPage, getContent } from "@/lib/admin";
 import { ATTENDEE_STATUSES, attendeeFilter, countAttendees, type AttendeeStatus } from "@/lib/attendees";
 import { prisma } from "@/lib/prisma";
+import { BRANCH } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Attendees" };
@@ -17,10 +19,10 @@ export const metadata: Metadata = { title: "Attendees" };
 const TONES = { CONFIRMED: "good", WAITLISTED: "hot", CANCELLED: "quiet" } as const;
 
 export default async function AttendeesPage({ params, searchParams }: PageProps<"/admin/[kind]/[id]/attendees">) {
-  await requireAdmin();
   const { kind, id } = await params;
-  const event = kind === "events" && (await prisma.event.findUnique({ where: { id } }));
-  if (!event) notFound();
+  const content = kind === "events" ? await getContent("events", id) : null;
+  if (content?.kind !== "events") notFound();
+  const event = content.item;
 
   const search = await searchParams;
   const query = one(search.q).trim().slice(0, 100);
@@ -28,7 +30,12 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
   const page = pageNumber(search.page);
   const where = attendeeFilter(id, query, status);
   const [people, total, counts] = await Promise.all([
-    prisma.registration.findMany({ where, orderBy: [{ createdAt: "asc" }, { id: "asc" }], ...adminPage(page) }),
+    prisma.registration.findMany({
+      where,
+      include: BRANCH,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      ...adminPage(page),
+    }),
     prisma.registration.count({ where }),
     countAttendees(id),
   ]);
@@ -76,7 +83,7 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
             })),
           ]}
         />
-        <SearchBox action={path} query={query} label="Search attendees" hidden={{ status }} />
+        <SearchField path={path} query={query} label="Search attendees" hidden={{ status }} />
       </div>
       {people.length === 0 && (
         <Empty icon="people">
@@ -103,6 +110,7 @@ export default async function AttendeesPage({ params, searchParams }: PageProps<
                     {person.phone}
                   </a>
                 )}
+                {person.branch && <BranchName branch={person.branch} />}
                 {person.course && <span>{person.course}</span>}
               </p>
               {person.answer && (

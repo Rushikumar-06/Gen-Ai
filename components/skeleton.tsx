@@ -6,7 +6,7 @@ const times = (count: number) => Array.from({ length: count }, (_, i) => i);
 export function Loading({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter="page" exit="page" default="none">
-      <div role="status">
+      <div role="status" className="min-h-svh">
         <span className="sr-only">Loading</span>
         {children}
       </div>
@@ -16,38 +16,28 @@ export function Loading({ children }: { children: React.ReactNode }) {
 
 const TitleBones = () => (
   <div className="head">
-    <Bone className="h-12 w-60 max-w-full lg:h-16" />
-    <Bone className="mt-5 h-5 w-[28rem] max-w-full" />
+    <Bone className="h-10 w-56 max-w-full" />
+    <Bone className="mt-3 h-5 w-[28rem] max-w-full" />
   </div>
 );
 
 const TabBones = () => (
-  <div className="mb-10 flex gap-2 overflow-hidden">
-    {times(5).map((i) => (
+  <div className="mb-8 flex gap-2 overflow-hidden">
+    {times(4).map((i) => (
       <Bone key={i} className="h-11 w-24 shrink-0" />
     ))}
+    <Bone className="ml-auto h-11 w-36 shrink-0" />
   </div>
 );
 
-const LineBones = ({ rows = 5 }: { rows?: number }) => (
-  <div className="list">
-    {times(rows).map((i) => (
-      <div key={i} className="grid gap-3 border-t px-6 py-6 first:border-0">
-        <Bone className="h-5 w-3/5" />
-        <Bone className="h-4 w-2/5" />
-      </div>
-    ))}
-  </div>
-);
-
-export function CardsLoading({ tabs = false }: { tabs?: boolean }) {
+export function CardsLoading({ lead = false }: { lead?: boolean }) {
   return (
     <Loading>
       <TitleBones />
-      {tabs && <TabBones />}
+      <TabBones />
       <div className="cards-box">
-        <div className={`cards ${tabs ? "cards-lead" : ""}`}>
-          {times(tabs ? 7 : 6).map((i) => (
+        <div className={`cards ${lead ? "cards-lead" : ""}`}>
+          {times(lead ? 7 : 6).map((i) => (
             <div key={i}>
               <Bone className="cover aspect-video rounded-[0.875rem]!" />
               <div className="flex-1">
@@ -63,24 +53,18 @@ export function CardsLoading({ tabs = false }: { tabs?: boolean }) {
   );
 }
 
-export function EventsLoading() {
+export function RowsLoading({ start }: { start?: string }) {
   return (
     <Loading>
       <TitleBones />
       <TabBones />
-      {times(3).map((i) => (
-        <div
-          key={i}
-          className="grid gap-x-8 gap-y-6 border-t py-9 first:border-0 lg:grid-cols-[6rem_minmax(0,1fr)_clamp(16rem,26vw,24rem)]"
-        >
-          <Bone className="h-20 w-16" />
-          <div className="grid content-start gap-3">
-            <Bone className="h-4 w-24" />
-            <Bone className="h-8 w-4/5" />
-            <Bone className="h-4 w-full" />
-            <Bone className="h-4 w-1/2" />
+      {times(6).map((i) => (
+        <div key={i} className="flex items-start gap-4 border-t py-5 first-of-type:border-0">
+          {start && <Bone className={`shrink-0 ${start}`} />}
+          <div className="grid flex-1 gap-2.5">
+            <Bone className="h-5 w-3/5" />
+            <Bone className="h-4 w-2/5" />
           </div>
-          <Bone className="aspect-3/2 rounded-[0.875rem]! max-lg:order-first" />
         </div>
       ))}
     </Loading>
@@ -92,7 +76,34 @@ export function ListLoading() {
     <Loading>
       <TitleBones />
       <TabBones />
-      <LineBones />
+      <div className="list">
+        {times(5).map((i) => (
+          <div key={i} className="grid gap-3 border-t px-6 py-6 first:border-0">
+            <Bone className="h-5 w-3/5" />
+            <Bone className="h-4 w-2/5" />
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function PeopleLoading() {
+  return (
+    <Loading>
+      <TitleBones />
+      <TabBones />
+      <div className="people">
+        {times(9).map((i) => (
+          <div key={i} className="flex gap-4">
+            <Bone className="size-14 shrink-0 rounded-full!" />
+            <div className="grid flex-1 content-start gap-2.5 pt-1">
+              <Bone className="h-5 w-3/5" />
+              <Bone className="h-4 w-4/5" />
+            </div>
+          </div>
+        ))}
+      </div>
     </Loading>
   );
 }
@@ -100,23 +111,23 @@ export function ListLoading() {
 export function HomeLoading() {
   return (
     <Loading>
-      <div className="hero hero-event">
-        <div>
-          <Bone className="h-12 w-4/5 max-w-xl lg:h-18" />
-          <Bone className="mt-4 h-12 w-3/5 max-w-md lg:h-18" />
-          <Bone className="mt-8 h-5 w-full max-w-lg" />
-          <Bone className="mt-3 h-5 w-2/3 max-w-sm" />
-          <div className="mt-9 flex gap-3">
-            <Bone className="h-11 w-32" />
-            <Bone className="h-11 w-36" />
+      <div className="head mb-0!">
+        <Bone className="h-12 w-4/5 max-w-xl lg:h-14" />
+        <Bone className="mt-4 h-5 w-full max-w-md" />
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Bone className="h-11 w-40" />
+          <Bone className="h-11 w-36" />
+        </div>
+      </div>
+      {times(3).map((i) => (
+        <div key={i} className="flex items-start gap-5 border-t py-6 first-of-type:border-0">
+          <Bone className="size-14 shrink-0" />
+          <div className="grid flex-1 gap-2.5">
+            <Bone className="h-5 w-3/5" />
+            <Bone className="h-4 w-2/5" />
           </div>
         </div>
-        <Bone className="h-[28rem] rounded-[0.875rem]! max-lg:mt-12" />
-      </div>
-      <div className="section">
-        <Bone className="mb-9 h-9 w-56" />
-        <Bone className="aspect-2/1 w-full rounded-[0.875rem]! lg:w-3/5" />
-      </div>
+      ))}
     </Loading>
   );
 }
@@ -125,15 +136,13 @@ export function DashboardLoading() {
   return (
     <Loading>
       <TitleBones />
-      <div className="grid gap-5 sm:grid-cols-3">
-        {times(3).map((i) => (
-          <Bone key={i} className="h-36 rounded-[0.875rem]!" />
-        ))}
-      </div>
-      <div className="mt-6 grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
-        {times(3).map((i) => (
-          <Bone key={i} className="h-72 rounded-[0.875rem]!" />
-        ))}
+      <div className="columns">
+        <div className="grid gap-4">
+          {times(6).map((i) => (
+            <Bone key={i} className="h-12" />
+          ))}
+        </div>
+        <Bone className="h-64 rounded-[0.875rem]!" />
       </div>
     </Loading>
   );

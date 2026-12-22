@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  ago,
   deadlineState,
   fromInputValue,
+  greeting,
   imageType,
   isPastEvent,
   registrationState,
@@ -10,7 +12,8 @@ import {
   toInputValue,
 } from "./rules.ts";
 import { DEFAULT_SETTINGS, withDefaults } from "./content.ts";
-import { schemas, settingsSchema } from "./validators.ts";
+import { inviteSchema, profileSchema, schemas, settingsSchema, signUpSchema, submissionSchemas } from "./validators.ts";
+import { localPath } from "./form.ts";
 
 const at = (value: string) => fromInputValue(value);
 
@@ -86,8 +89,11 @@ const event = {
 
 test("links must be http or https", () => {
   assert.equal(schemas.updates.safeParse(update).success, true);
-  for (const externalUrl of ["javascript:alert(1)", "data:text/html,x", "example.com", ""])
+  for (const externalUrl of ["javascript:alert(1)", "data:text/html,x", "example.com"])
     assert.equal(schemas.updates.safeParse({ ...update, externalUrl }).success, false, externalUrl);
+  assert.equal(schemas.updates.parse({ ...update, externalUrl: "", source: "" }).externalUrl, null);
+  assert.equal(submissionSchemas.opportunity.safeParse(update).success, true);
+  assert.equal(submissionSchemas.opportunity.safeParse({ ...update, externalUrl: "" }).success, false);
 });
 
 test("event rules", () => {
@@ -128,4 +134,50 @@ test("saved settings keep their order and gain new home sections", () => {
   assert.equal(merged.name, "Club");
   assert.deepEqual(merged.home.slice(0, 2), home);
   assert.equal(merged.home.length, DEFAULT_SETTINGS.home.length);
+});
+
+test("sign-up needs a branch, and presidents need one too", () => {
+  const student = { name: "Asha", email: "Asha@Example.com", password: "long enough password", branchId: "cse" };
+  assert.equal(signUpSchema.parse(student).email, "asha@example.com");
+  assert.equal(signUpSchema.safeParse({ ...student, branchId: "" }).success, false);
+  const invite = { name: "Ravi", email: "ravi@example.com", role: "BRANCH_PRESIDENT", branchId: "" };
+  assert.equal(inviteSchema.safeParse(invite).success, false);
+  assert.equal(inviteSchema.safeParse({ ...invite, branchId: "cse" }).success, true);
+  assert.equal(inviteSchema.parse({ ...invite, role: "CONTENT_MANAGER" }).branchId, null);
+  assert.equal(inviteSchema.safeParse({ ...invite, role: "STUDENT", branchId: "cse" }).success, false);
+});
+
+test("profiles keep skills unique and links on the right site", () => {
+  const profile = { handle: "", headline: "", bio: "", skills: "Python, python , PyTorch,,", githubUrl: "", linkedinUrl: "", websiteUrl: "", entries: [] };
+  assert.deepEqual(profileSchema.parse(profile).skills, ["python", "PyTorch"]);
+  const github = (githubUrl: string) => profileSchema.safeParse({ ...profile, githubUrl }).success;
+  assert.equal(github("https://github.com/asha"), true);
+  for (const url of ["https://github.com.evil.example/asha", "https://evilgithub.com/asha", "javascript:alert(1)", "github.com/asha"])
+    assert.equal(github(url), false, url);
+  const entry = { kind: "PROJECT", title: "Bot", detail: "", url: "", when: "" };
+  assert.equal(profileSchema.safeParse({ ...profile, entries: [entry] }).success, true);
+  assert.equal(profileSchema.safeParse({ ...profile, entries: [{ ...entry, url: "javascript:alert(1)" }] }).success, false);
+});
+
+test("sign-in only returns people to pages on this site", () => {
+  assert.equal(localPath("/events/build-night?tab=1#register"), "/events/build-night?tab=1#register");
+  for (const next of ["//evil.example", "/\\evil.example", "https://evil.example", "events", "", undefined, ["/a"]])
+    assert.equal(localPath(next), null, String(next));
+});
+
+test("times read as people say them, in India time", () => {
+  const now = at("2027-01-10T12:00");
+  const cases = [
+    ["2027-01-10T12:00", "just now"],
+    ["2027-01-10T11:45", "15 minutes ago"],
+    ["2027-01-10T09:00", "3 hours ago"],
+    ["2027-01-09T09:00", "yesterday"],
+    ["2027-01-07T23:00", "3 days ago"],
+    ["2026-12-20T09:00", "20 Dec 2026"],
+  ];
+  for (const [when, text] of cases) assert.equal(ago(at(when), now), text);
+  assert.deepEqual(
+    ["04:30", "05:00", "12:00", "17:00"].map((time) => greeting(at(`2027-01-10T${time}`))),
+    ["Good evening", "Good morning", "Good afternoon", "Good evening"],
+  );
 });

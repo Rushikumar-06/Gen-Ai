@@ -56,6 +56,22 @@ export function daysUntil(date: Date, now: Date) {
   return Math.round((startOfClubDay(date).getTime() - startOfClubDay(now).getTime()) / DAY);
 }
 
+const relative = new Intl.RelativeTimeFormat("en-IN", { numeric: "auto" });
+
+export function ago(date: Date, now: Date) {
+  const minutes = Math.round((date.getTime() - now.getTime()) / 60_000);
+  if (minutes > -1) return "just now";
+  if (minutes > -60) return relative.format(minutes, "minute");
+  if (minutes > -24 * 60) return relative.format(Math.round(minutes / 60), "hour");
+  const days = daysUntil(date, now);
+  return days > -7 ? relative.format(days, "day") : formatDate(date);
+}
+
+export function greeting(now: Date) {
+  const hour = Number(toInputValue(now).slice(11, 13));
+  return hour < 5 || hour > 16 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon";
+}
+
 export const readingMinutes = (text: string) => Math.max(1, Math.round(text.split(/\s+/).length / 220));
 
 export const isLink = (value: string) => /^https?:\/\/\S+$/.test(value);
@@ -105,4 +121,5 @@ export const formatDateTime = format({
   timeZoneName: "short",
 });
 export const formatDay = format({ day: "numeric" });
+export const formatMonthYear = format({ month: "long", year: "numeric" });
 export const formatMonth = format({ month: "short" });

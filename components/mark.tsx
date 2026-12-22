@@ -21,6 +21,15 @@ export function Mark({ on, className = "" }: { on: unknown; className?: string }
       dataset.ready = "";
     };
     place();
+    const target = list?.querySelector("[aria-current], [aria-selected=true]");
+    const area = target?.closest(".sidebar, .tabs");
+    if (target && area) {
+      const spot = target.getBoundingClientRect();
+      const { left, right, top, bottom } = area.getBoundingClientRect();
+      const end = area.querySelector(".sidebar-foot")?.getBoundingClientRect().top ?? bottom;
+      if (spot.left < left || spot.right > right) area.scrollLeft += spot.left - left - 20;
+      if (spot.top < top || spot.bottom > end) area.scrollTop += spot.bottom - end + 24;
+    }
     const watcher = new ResizeObserver(place);
     if (list) watcher.observe(list);
     return () => watcher.disconnect();

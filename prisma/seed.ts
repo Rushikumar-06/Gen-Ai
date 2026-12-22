@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env.ts";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.ts";
@@ -24,10 +24,10 @@ if (!input.success) {
 const { ADMIN_EMAIL: email, ADMIN_NAME: name, ADMIN_PASSWORD } = input.data;
 const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
-await prisma.admin.upsert({
+await prisma.person.upsert({
   where: { email },
-  update: { name, passwordHash, sessionVersion: { increment: 1 } },
-  create: { email, name, passwordHash, role: "OWNER" },
+  update: { name, passwordHash, role: "SUPER_ADMIN", suspendedAt: null, sessionVersion: { increment: 1 } },
+  create: { email, name, passwordHash, role: "SUPER_ADMIN" },
 });
 await prisma.$disconnect();
-console.log(`Saved admin ${email}`);
+console.log(`Saved Super Admin ${email}`);

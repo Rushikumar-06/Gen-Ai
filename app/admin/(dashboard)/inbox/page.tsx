@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { deleteMessage, markMessage } from "@/app/admin/manage-actions";
 import { ActionButton } from "@/components/action-button";
-import { AdminTitle, Badge, SearchBox } from "@/components/admin-ui";
-import { Empty, href, one, pageNumber, Pagination, Tabs } from "@/components/ui";
-import { ADMIN_PAGE_SIZE, adminPage, requireAdmin } from "@/lib/admin";
+import { AdminTitle, Badge } from "@/components/admin-ui";
+import { BranchName } from "@/components/branch";
+import { Empty, href, one, pageNumber, Pagination, SearchField, Tabs } from "@/components/ui";
+import { ADMIN_PAGE_SIZE, adminPage, requireSuper } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { BRANCH } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Inbox" };
 
 export default async function InboxPage({ searchParams }: PageProps<"/admin/inbox">) {
-  await requireAdmin();
+  await requireSuper();
   const search = await searchParams;
   const query = one(search.q).trim().slice(0, 100);
   const unread = one(search.show) === "unread" ? "unread" : undefined;
@@ -21,7 +23,12 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
     ...(query && { OR: [{ name: contains }, { email: contains }, { body: contains }] }),
   };
   const [messages, total] = await Promise.all([
-    prisma.message.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...adminPage(page) }),
+    prisma.message.findMany({
+      where,
+      include: BRANCH,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...adminPage(page),
+    }),
     prisma.message.count({ where }),
   ]);
 
@@ -36,7 +43,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
             { href: href("/admin/inbox", { q: query, show: "unread" }), label: "Unread", active: !!unread },
           ]}
         />
-        <SearchBox action="/admin/inbox" query={query} label="Search messages" hidden={{ show: unread }} />
+        <SearchField path="/admin/inbox" query={query} label="Search messages" hidden={{ show: unread }} />
       </div>
       {messages.length === 0 && (
         <Empty icon="mail">{query ? "No messages match." : unread ? "You’ve read everything." : "No messages yet."}</Empty>
@@ -48,8 +55,10 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
               <span className="break-words">{message.name}</span>
               {!message.readAt && <Badge tone="hot">New</Badge>}
             </h2>
-            <p className="text-[0.9375rem] break-all text-muted">
-              {message.email}, {formatDateTime(message.createdAt)}
+            <p className="flex flex-wrap gap-x-3 text-[0.9375rem] text-muted">
+              <span className="wrap-anywhere">{message.email}</span>
+              {message.branch && <BranchName branch={message.branch} />}
+              <span>{formatDateTime(message.createdAt)}</span>
             </p>
             <p className="mt-3 max-w-4xl break-words whitespace-pre-line">{message.body}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-5">

@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { Strands } from "@/components/branch";
+import { Empty, Page, PageIntro } from "@/components/ui";
+import { getPerson } from "@/lib/person";
+import { branchesAtWork, getPageText } from "@/lib/queries";
+
+export const generateMetadata = () => getPageText("branches");
+
+export default async function BranchesPage() {
+  const [text, branches, person] = await Promise.all([
+    getPageText("branches"),
+    branchesAtWork(new Date()),
+    getPerson(),
+  ]);
+  return (
+    <Page>
+      <PageIntro
+        title={text.title}
+        tools={
+          !person &&
+          branches.length > 0 && (
+            <Link href="/sign-up" className="button">
+              Join your branch
+            </Link>
+          )
+        }
+      >
+        {text.description}
+      </PageIntro>
+      {branches.length > 0 ? (
+        <Strands branches={branches} heading="h2" />
+      ) : (
+        <Empty icon="branch">The club’s branches will show up here once they’re added.</Empty>
+      )}
+    </Page>
+  );
+}

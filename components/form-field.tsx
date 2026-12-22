@@ -54,8 +54,8 @@ export function FormField({ field, form }: { field: Field; form: UseFormReturn<V
       </Label>
       {type === "select" && (
         <select className="input" {...props} {...form.register(name)}>
-          <option value="" disabled>
-            Choose one
+          <option value="" disabled={!field.empty}>
+            {field.empty ?? "Choose one"}
           </option>
           {Object.entries(options ?? {}).map(([value, text]) => (
             <option key={value} value={value}>
@@ -75,7 +75,7 @@ export function FormField({ field, form }: { field: Field; form: UseFormReturn<V
         <input type="datetime-local" className="input sm:w-72" {...props} {...form.register(name)} />
       )}
       {type === "markdown" && (
-        <MarkdownField form={form} name={name}>
+        <MarkdownField form={form} name={name} plain={field.plain}>
           <textarea rows={18} className="input rounded-t-none leading-relaxed" {...props} {...form.register(name)} />
         </MarkdownField>
       )}
@@ -123,10 +123,12 @@ function format(area: HTMLTextAreaElement, { before, after = "", line }: (typeof
 function MarkdownField({
   form,
   name,
+  plain,
   children,
 }: {
   form: UseFormReturn<Values>;
   name: string;
+  plain?: boolean;
   children: React.ReactNode;
 }) {
   const [preview, setPreview] = useState(false);
@@ -148,6 +150,7 @@ function MarkdownField({
             {item.show}
           </button>
         ))}
+{!plain && (
         <ImagePicker
           className={tool}
           onPick={(image) => {
@@ -160,6 +163,7 @@ function MarkdownField({
         >
           Image
         </ImagePicker>
+        )}
         <button
           type="button"
           aria-pressed={preview}

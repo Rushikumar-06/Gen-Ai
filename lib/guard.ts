@@ -1,12 +1,12 @@
 import "server-only";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { getAdmin } from "./admin";
+import { isStaff, isSuper } from "./access";
+import { CHECK, problems } from "./form";
+import { getPerson, type Person } from "./person";
 
 export type Failure = { ok: false; error: string; fields?: Record<string, string> };
 export type ActionResult = { ok: true } | Failure;
-export type Admin = NonNullable<Awaited<ReturnType<typeof getAdmin>>>;
-
 export const rowId = z.string().min(1).max(50);
 
 export const fail = (error: string, fields?: Record<string, string>): Failure => ({ ok: false, error, fields });
@@ -14,11 +14,8 @@ export const fail = (error: string, fields?: Record<string, string>): Failure =>
 export const SIGNED_OUT = fail("You’re signed out. Sign in again in another tab, then retry.");
 export const GONE = fail("This no longer exists. Someone may have deleted it.");
 
-export function invalid(error: z.ZodError): Failure {
-  const fields: Record<string, string> = {};
-  for (const issue of error.issues) fields[issue.path.join(".")] ??= issue.message;
-  return fail("Check the highlighted fields.", fields);
-}
+export const NOT_YOURS = fail("Your role doesn’t cover this. Ask a Super Admin.");
+export const invalid = (error: z.ZodError) => fail(CHECK, problems(error));
 
 export const isCode = (error: unknown, code: string) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
@@ -30,15 +27,17 @@ function explain(error: unknown): Failure {
   return fail("The database didn’t respond. Your changes weren’t saved; try again.");
 }
 
+const ALLOWED = { super: isSuper, staff: isStaff, person: () => true };
+
 export async function guarded<T>(
-  access: "owner" | "anyone",
-  run: (admin: Admin) => Promise<T | Failure>,
+  access: keyof typeof ALLOWED,
+  run: (person: Person) => Promise<T | Failure>,
 ): Promise<T | Failure> {
   try {
-    const admin = await getAdmin();
-    if (!admin) return SIGNED_OUT;
-    if (access === "owner" && admin.role !== "OWNER") return fail("Only an owner can change this.");
-    return await run(admin);
+    const person = await getPerson();
+    if (!person) return SIGNED_OUT;
+    if (!ALLOWED[access](person)) return NOT_YOURS;
+    return await run(person);
   } catch (error) {
     return explain(error);
   }

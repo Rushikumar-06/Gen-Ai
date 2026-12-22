@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { getArticle, getEvent, getProject, getSettings } from "@/lib/queries";
+import { getArticle, getBranch, getEvent, getProject, getSettings, getStudent, getUpdate } from "@/lib/queries";
 import { formatDateTime } from "@/lib/rules";
 
 const background = `data:image/jpeg;base64,${await readFile(join(process.cwd(), "assets/share.jpg"), "base64")}`;
@@ -18,6 +18,18 @@ async function find(kind: string, slug: string) {
   if (kind === "projects") {
     const item = await getProject(slug);
     return item && { title: item.title, detail: `Built by ${item.builders}` };
+  }
+  if (kind === "updates") {
+    const item = await getUpdate(slug);
+    return item && { title: item.title, detail: item.deadline ? `Closes ${formatDateTime(item.deadline)}` : item.category.name };
+  }
+  if (kind === "students") {
+    const item = await getStudent(slug);
+    return item && { title: item.person.name, detail: item.headline ?? item.person.branch?.name ?? "" };
+  }
+  if (kind === "branches") {
+    const item = await getBranch(slug);
+    return item && { title: item.name, detail: item.college };
   }
   if (kind === "site" && slug === "home") return { title: (await getSettings()).headline, detail: "" };
   return null;

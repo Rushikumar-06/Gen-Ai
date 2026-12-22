@@ -1,16 +1,17 @@
 "use server";
 
-import { AuthError, CredentialsSignin } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { audit, stores } from "@/lib/admin";
-import { signIn, signOut } from "@/lib/auth";
+import { canReach, homeBranch, isSuper, kindsOf } from "@/lib/access";
+import { audit, EDITABLE, stores, withinReach } from "@/lib/admin";
 import { CATEGORY_KIND_OF, CATEGORY_KINDS, KIND_LABELS, KINDS, type CategoryKind, type Kind } from "@/lib/content";
-import { fail, GONE, guarded, invalid, isCode, rowId, type ActionResult, type Failure } from "@/lib/guard";
+import { CHECK } from "@/lib/form";
+import { fail, GONE, guarded, invalid, isCode, NOT_YOURS, rowId, type ActionResult, type Failure } from "@/lib/guard";
+import type { Person } from "@/lib/person";
 import { prisma } from "@/lib/prisma";
 import { fillSeats } from "@/lib/registration";
 import { slugify } from "@/lib/rules";
-import { categorySchema, schemas, settingsSchema } from "@/lib/validators";
+import { branchSchema, categorySchema, schemas, settingsSchema } from "@/lib/validators";
 
 export type SaveResult = { ok: true; id: string; slug?: string } | Failure;
 
@@ -18,7 +19,7 @@ const kindSchema = z.enum(KINDS);
 const categoryKindSchema = z.enum(Object.keys(CATEGORY_KINDS) as [CategoryKind]);
 const statusSchema = z.enum(["DRAFT", "PUBLISHED"]);
 
-const problem = (name: string, message: string) => fail("Check the highlighted fields.", { [name]: message });
+const problem = (name: string, message: string) => fail(CHECK, { [name]: message });
 
 export async function saveContent(input: {
   kind: string;
@@ -26,14 +27,15 @@ export async function saveContent(input: {
   status: string;
   values: unknown;
 }): Promise<SaveResult> {
-  return guarded("anyone", async (admin) => {
+  return guarded("staff", async (admin) => {
     const kind = kindSchema.parse(input.kind);
+    if (!kindsOf(admin).includes(kind)) return NOT_YOURS;
     const id = rowId.nullable().parse(input.id);
     const status = statusSchema.parse(input.status);
     const parsed = schemas[kind].safeParse(input.values);
     if (!parsed.success) return invalid(parsed.error);
 
-    const saved = await write(kind, id, status, parsed.data).catch((error) => {
+    const saved = await write(admin, kind, id, status, parsed.data).catch((error) => {
       if (isCode(error, "P2002")) return problem("slug", "Another page already uses this address. Enter a different one.");
       throw error;
     });
@@ -47,6 +49,7 @@ export async function saveContent(input: {
 }
 
 async function write(
+  admin: Person,
   kind: Kind,
   id: string | null,
   status: z.infer<typeof statusSchema>,
@@ -59,15 +62,18 @@ async function write(
   }
 
   const data: Record<string, unknown> = { ...values, status };
+  if (!isSuper(admin)) data.branchId = homeBranch(admin);
+  else if (values.branchId && !(await prisma.branch.count({ where: { id: String(values.branchId) } })))
+    return problem("branchId", "That branch was removed. Choose another one.");
   if ("slug" in values) {
     data.slug = values.slug || slugify(String(values.title));
     if (!data.slug) return problem("slug", "Enter a page address using English letters or numbers.");
   }
 
   const current = id
-    ? await stores[kind].findUnique({ where: { id }, select: { publishedAt: true } })
-    : { publishedAt: null };
-  if (!current) return GONE;
+    ? await stores[kind].findUnique({ where: { id, ...EDITABLE }, select: { publishedAt: true, branchId: true } })
+    : { publishedAt: null, branchId: null };
+  if (!current || (id && !canReach(admin, current.branchId))) return GONE;
   data.publishedAt = current.publishedAt ?? (status === "PUBLISHED" ? new Date() : null);
 
   const saved = id
@@ -77,9 +83,10 @@ async function write(
 }
 
 export async function deleteContent(kindInput: string, idInput: string): Promise<ActionResult> {
-  return guarded("anyone", async (admin) => {
+  return guarded("staff", async (admin) => {
     const kind = kindSchema.parse(kindInput);
-    const gone = await stores[kind].delete({ where: { id: rowId.parse(idInput) } });
+    if (!kindsOf(admin).includes(kind)) return NOT_YOURS;
+    const gone = await stores[kind].delete({ where: { id: rowId.parse(idInput), ...EDITABLE, ...withinReach(admin) } });
     await audit(admin, `Deleted ${KIND_LABELS[kind].one}`, gone.title ?? gone.name ?? "");
     revalidatePath("/", "layout");
     return { ok: true };
@@ -87,7 +94,7 @@ export async function deleteContent(kindInput: string, idInput: string): Promise
 }
 
 export async function saveSettings(input: unknown): Promise<ActionResult> {
-  return guarded("owner", async (admin) => {
+  return guarded("super", async (admin) => {
     const parsed = settingsSchema.safeParse(input);
     if (!parsed.success) return invalid(parsed.error);
     await prisma.settings.upsert({
@@ -106,7 +113,7 @@ export async function saveCategory(input: {
   kind: string;
   values: unknown;
 }): Promise<ActionResult> {
-  return guarded("owner", async (admin) => {
+  return guarded("super", async (admin) => {
     const kind = categoryKindSchema.parse(input.kind);
     const id = rowId.nullable().parse(input.id);
     const parsed = categorySchema.safeParse(input.values);
@@ -132,7 +139,7 @@ export async function saveCategory(input: {
 }
 
 export async function orderCategories(kindInput: string, idsInput: string[]): Promise<ActionResult> {
-  return guarded("owner", async () => {
+  return guarded("super", async () => {
     const kind = categoryKindSchema.parse(kindInput);
     const ids = z.array(rowId).max(200).parse(idsInput);
     await prisma.$transaction(
@@ -144,7 +151,7 @@ export async function orderCategories(kindInput: string, idsInput: string[]): Pr
 }
 
 export async function deleteCategory(idInput: string): Promise<ActionResult> {
-  return guarded("owner", async (admin) => {
+  return guarded("super", async (admin) => {
     try {
       const gone = await prisma.category.delete({ where: { id: rowId.parse(idInput) } });
       await audit(admin, "Deleted category", gone.name);
@@ -158,24 +165,41 @@ export async function deleteCategory(idInput: string): Promise<ActionResult> {
   });
 }
 
-export async function logIn(_: string | null, form: FormData) {
-  try {
-    await signIn("credentials", {
-      email: form.get("email"),
-      password: form.get("password"),
-      redirectTo: "/admin",
-    });
-  } catch (error) {
-    if (error instanceof CredentialsSignin)
-      return error.code === "limit"
-        ? "Too many attempts. Wait 15 minutes, then try again."
-        : "That email and password don’t match an admin account.";
-    if (error instanceof AuthError) return "Sign-in isn’t working right now. Try again in a minute.";
-    throw error;
-  }
-  return null;
+export async function saveBranch(input: { id: string | null; values: unknown }): Promise<ActionResult> {
+  return guarded("super", async (admin) => {
+    const id = rowId.nullable().parse(input.id);
+    const parsed = branchSchema.safeParse(input.values);
+    if (!parsed.success) return invalid(parsed.error);
+    const { name, college } = parsed.data;
+    try {
+      if (id) await prisma.branch.update({ where: { id }, data: parsed.data });
+      else {
+        const slug = slugify(name);
+        if (!slug) return problem("name", "Use at least one English letter or number.");
+        const taken = await prisma.branch.count({ where: { slug } });
+        await prisma.branch.create({ data: { ...parsed.data, slug: taken ? slugify(`${name} ${college}`) : slug } });
+      }
+    } catch (error) {
+      if (isCode(error, "P2002")) return problem("name", "This college already has a branch with this name.");
+      throw error;
+    }
+    await audit(admin, id ? "Changed branch" : "Added branch", `${name}, ${college}`);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  });
 }
 
-export async function logOut() {
-  await signOut({ redirectTo: "/admin/login" });
+export async function deleteBranch(idInput: string): Promise<ActionResult> {
+  return guarded("super", async (admin) => {
+    try {
+      const gone = await prisma.branch.delete({ where: { id: rowId.parse(idInput) } });
+      await audit(admin, "Deleted branch", `${gone.name}, ${gone.college}`);
+    } catch (error) {
+      if (isCode(error, "P2003"))
+        return fail("This branch still has people or content. Move or delete those first.");
+      throw error;
+    }
+    revalidatePath("/", "layout");
+    return { ok: true };
+  });
 }

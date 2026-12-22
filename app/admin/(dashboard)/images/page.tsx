@@ -6,6 +6,7 @@ import { AdminTitle } from "@/components/admin-ui";
 import { CopyButton } from "@/components/copy-button";
 import { UploadButton } from "@/components/image-picker";
 import { Empty, pageNumber, Pagination } from "@/components/ui";
+import { isSuper } from "@/lib/access";
 import { ADMIN_PAGE_SIZE, adminPage, requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/rules";
@@ -13,7 +14,7 @@ import { formatDate } from "@/lib/rules";
 export const metadata: Metadata = { title: "Images" };
 
 export default async function ImagesPage({ searchParams }: PageProps<"/admin/images">) {
-  await requireAdmin();
+  const all = isSuper(await requireAdmin());
   const page = pageNumber((await searchParams).page);
   const [images, total] = await Promise.all([
     prisma.image.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...adminPage(page) }),
@@ -39,14 +40,16 @@ export default async function ImagesPage({ searchParams }: PageProps<"/admin/ima
               <CopyButton text={image.url} className="text-button">
                 Copy link
               </CopyButton>
-              <ActionButton
-                action={deleteImage.bind(null, image.id)}
-                question={`Delete “${image.name}”? This can’t be undone.`}
-                done="Image deleted"
-                className="text-button text-danger"
-              >
-                Delete<span className="sr-only"> {image.name}</span>
-              </ActionButton>
+              {all && (
+                <ActionButton
+                  action={deleteImage.bind(null, image.id)}
+                  question={`Delete “${image.name}”? This can’t be undone.`}
+                  done="Image deleted"
+                  className="text-button text-danger"
+                >
+                  Delete<span className="sr-only"> {image.name}</span>
+                </ActionButton>
+              )}
             </div>
           </li>
         ))}
